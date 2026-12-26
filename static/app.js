@@ -166,3 +166,28 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 route();
+
+/* Excellence pass micro-interactions: the letter leans a breath toward
+   the pointer, light follows. Desktop pointers only, reduced motion
+   and touch are left completely still. */
+(() => {
+  const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const letter = document.querySelector(".letter");
+  if (!letter || !fine.matches || calm.matches) return;
+  let raf = 0;
+  letter.addEventListener("pointermove", (e) => {
+    const r = letter.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      letter.style.transform =
+        `rotate(-.7deg) perspective(1100px) rotateY(${x * 3.2}deg) rotateX(${-y * 2.6}deg) translateY(-3px)`;
+    });
+  });
+  letter.addEventListener("pointerleave", () => {
+    cancelAnimationFrame(raf);
+    letter.style.transform = "";
+  });
+})();

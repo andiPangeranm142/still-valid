@@ -50,3 +50,32 @@ Navigation: home stays short (hero, seal, check-in). Silence Ladder,
 Rehearsal, Proof, and Audit are separate hash-routed views behind a real
 menu, a premium paper sheet with numbered serif entries on mobile and
 quiet top navigation on desktop, active state always visible.
+
+## Visual excellence pass (27 December 2026)
+Andi ordered every surface raised until it looks truly beautiful:
+background, menu backdrop, and all the rest. Same porcelain-letter
+world, deeper physics everywhere. Background gained a second light
+shaft, drifting dust motes, a faint vertical "quiet" watermark, and
+stronger grain and vignette. The letter tilts on the desk with ruled
+lines, an inner hairline frame, paper grain, and a flap that casts a
+shadow. The wax seal is an irregular pour with an embossed ring, a
+drip, and light on its shoulder; it presses deeper on proven check-in
+and leans toward a desktop pointer. Header is a letterhead with a
+physical brand seal, animated nav underlines, and a pulsing mode dot.
+Presence facts are a dotted-leader ledger; check-in lives on its own
+sheet with a sheen-sweep seal-red button. Ladder tiers sit on a red
+rail with stamped badges. Rehearsal day tabs are calendar tabs on a
+ruled sheet; the timeline is a rail with seal nodes. Proof columns
+carry wax dots and hash chips. Audit rows are ledger entries with hash
+chips. The mobile menu is a sheet of paper lifted off the desk: warm
+blurred backdrop, light shaft, ruled lines, grain, giant SV watermark,
+numbered serif entries with active rail and arrow, wax seal in the
+foot. View transitions turn like pages of one letter. QA: Playwright
+mobile 390 and desktop 1440, every view plus menu and check-in success,
+overflow 0 after a mode-badge specificity fix, tests 14/14.
+Glass was permitted by Andi on 27 December 2026 and is used only where
+it lifts the scene: letterhead header, mode badge, menu button,
+synthetic stamp, menu backdrop, the menu sheet leading edge, hash
+chips, active day tab, and badges. Blur plus saturation, light
+borders, offset shadows, solid fallback without backdrop-filter.
+Paper remains dominant; contrast unchanged.

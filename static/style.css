@@ -336,3 +336,461 @@ body.menu-open{overflow:hidden}
   .menu-sheet a{opacity:1;transform:none}
 }
 @media(max-width:560px){.mode{display:none}.menu-btn{margin-left:auto}}
+
+/* =====================================================================
+   VISUAL EXCELLENCE PASS (27 Dec 2026, Andi: "sampai terlihat bagusss bgt")
+   Same world, raised: a sealed letter on a desk by a window, late light,
+   dust in the shaft, wax with real pressure in it. Every surface gets
+   the same physics: paper, light, seal, time. No new colors beyond the
+   token family, no glass, no card grid, no gradient text.
+   ===================================================================== */
+:root{
+  --paper:#f4f1e8; --letter:#fffdf7; --ink:#171814; --soft:#4f4d44;
+  --hair:#d9d2bf; --seal:#b03324; --seal-deep:#86251a; --proven:#28584a;
+  --warm:#8a6f47; --desk:rgb(74 60 40/.32);
+  --shadow-letter:0 1px 2px rgb(74 60 40/.12),0 14px 28px -12px rgb(74 60 40/.24),
+    0 48px 84px -36px rgb(74 60 40/.42),22px 34px 68px -44px rgb(134 37 26/.22);
+}
+html{scrollbar-color:#c9c0a8 var(--paper)}
+body{font-size:17.5px;letter-spacing:.001em;
+  background:
+    radial-gradient(130% 78% at 82% -14%, #fffdf4 0%, transparent 56%),
+    radial-gradient(70% 52% at 4% 30%, rgb(255 250 236/.8), transparent 62%),
+    radial-gradient(96% 64% at 10% 112%, #ece4d0 0%, transparent 62%),
+    linear-gradient(178deg,#f7f4ec 0%,var(--paper) 34%,#f1ecdf 100%)}
+::selection{background:var(--seal);color:#fff8ec}
+:focus-visible{outline:2px solid var(--seal);outline-offset:3px;
+  box-shadow:0 0 0 5px rgb(176 51 36/.14)}
+
+/* ---------- Atmosphere, deeper ---------- */
+/* Second, narrower shaft of light crossing the first, plus the long
+   shadow the window frame throws across the desk. */
+.bg-light{background:
+    linear-gradient(112deg, transparent 26%, rgb(255 251 238/.95) 42%, rgb(255 247 226/.6) 53%, transparent 67%),
+    linear-gradient(104deg, transparent 62%, rgb(255 249 232/.55) 70%, transparent 79%),
+    linear-gradient(112deg, transparent 55.8%, rgb(110 94 66/.13) 57.4%, rgb(110 94 66/.13) 59.2%, transparent 60.8%),
+    linear-gradient(112deg, transparent 69.8%, rgb(110 94 66/.10) 71.4%, rgb(110 94 66/.10) 72.8%, transparent 74.4%),
+    linear-gradient(202deg, rgb(255 253 246/.6), transparent 48%),
+    linear-gradient(24deg, transparent 78%, rgb(110 94 66/.07) 92%, transparent 100%)}
+/* Dust motes drifting in the light shaft. Two sizes, slow, barely there. */
+.bg-dust{position:absolute;inset:0;opacity:.65;
+  background-image:
+    radial-gradient(1.6px 1.6px at 18% 22%, rgb(255 252 240/.95), transparent 70%),
+    radial-gradient(1.2px 1.2px at 64% 12%, rgb(255 252 240/.85), transparent 70%),
+    radial-gradient(2px 2px at 82% 34%, rgb(255 250 234/.8), transparent 70%),
+    radial-gradient(1.2px 1.2px at 38% 46%, rgb(255 252 240/.75), transparent 70%),
+    radial-gradient(1.5px 1.5px at 74% 58%, rgb(255 250 234/.7), transparent 70%),
+    radial-gradient(1.1px 1.1px at 26% 70%, rgb(255 252 240/.65), transparent 70%),
+    radial-gradient(1.8px 1.8px at 52% 82%, rgb(255 250 234/.6), transparent 70%),
+    radial-gradient(1.2px 1.2px at 90% 76%, rgb(255 252 240/.7), transparent 70%);
+  background-size:720px 720px,560px 560px,640px 640px,520px 520px,
+    600px 600px,480px 480px,680px 680px,540px 540px;
+  animation:dust-drift 46s linear infinite alternate}
+@keyframes dust-drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-26px,34px,0)}}
+/* The word the whole product is about, written huge and faint down the
+   right margin, like a watermark in the sheet. Desktop keeps it clear
+   of the column; mobile lets it bleed off the edge. */
+.bg-ghost{position:absolute;top:6%;right:-.32em;writing-mode:vertical-rl;
+  font-family:var(--serif);font-style:italic;font-weight:500;
+  font-size:clamp(150px,24vmin,300px);line-height:1;letter-spacing:.01em;
+  color:rgb(23 24 20/.045);user-select:none}
+.bg-sealmark{border-color:rgb(176 51 36/.13);
+  box-shadow:inset 0 0 0 3.5vmin rgb(176 51 36/.035),
+             inset 0 0 0 calc(3.5vmin + 1.5px) rgb(176 51 36/.09),
+             inset 0 0 9vmin rgb(176 51 36/.05)}
+.bg-sealmark span{color:rgb(176 51 36/.07)}
+.bg-grain{opacity:.62}
+.bg-vignette{background:radial-gradient(118% 92% at 50% 40%, transparent 54%,
+  rgb(94 78 52/.12) 86%, rgb(70 56 36/.20) 100%)}
+.bg-pulse path{stroke:rgb(23 24 20/.085)}
+.bg-pulse .bg-pulse-beat{stroke:rgb(176 51 36/.17)}
+body::before{background:
+  repeating-linear-gradient(180deg, transparent 0 27px, rgb(23 24 20/.026) 27px 28px),
+  repeating-linear-gradient(90deg, transparent 0 119px, rgb(23 24 20/.012) 119px 120px)}
+
+/* ---------- Header: a letterhead, not a navbar ---------- */
+.top{padding-top:16px;padding-bottom:16px;
+  background:color-mix(in srgb,#f8f5ec 86%,transparent);
+  backdrop-filter:blur(14px) saturate(1.15);
+  border-bottom:1px solid var(--hair);
+  box-shadow:0 1px 0 rgb(255 255 255/.55) inset,0 18px 36px -30px var(--desk)}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:1px;
+  background:linear-gradient(90deg,transparent,rgb(176 51 36/.35) 18%,rgb(176 51 36/.35) 82%,transparent)}
+.brand{gap:12px}
+.brand-seal{width:34px;height:34px;font-size:18px;
+  border-radius:47% 53% 50% 50%/52% 48% 54% 46%;
+  background:radial-gradient(circle at 32% 28%,#d45a44,var(--seal) 56%,var(--seal-deep));
+  box-shadow:inset 0 0 0 2px rgb(255 248 236/.4),inset 0 -4px 8px rgb(0 0 0/.28),
+    inset 0 3px 5px rgb(255 255 255/.35),0 4px 10px -3px rgb(134 37 26/.6);
+  transition:transform .45s var(--ease)}
+@media(hover:hover){.brand:hover .brand-seal{transform:rotate(-8deg) scale(1.06)}}
+.brand-word{font-size:23px;letter-spacing:-.01em}
+.top-nav{gap:34px}
+.top-nav a{position:relative;padding:8px 1px;font-size:15px}
+.top-nav a::after{content:"";position:absolute;left:0;right:100%;bottom:2px;height:1.5px;
+  background:var(--seal);transition:right .4s var(--ease)}
+.top-nav a.active{border-color:transparent}
+.top-nav a.active::after{right:0}
+@media(hover:hover){.top-nav a:hover{border-color:transparent}.top-nav a:hover::after{right:0}}
+.mode{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;
+  background:linear-gradient(180deg,#fffef9,#fbf7ec);
+  box-shadow:0 1px 2px rgb(74 60 40/.1),inset 0 1px 0 #fff}
+.mode::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--proven);
+  box-shadow:0 0 0 3px rgb(40 88 74/.16);animation:mode-pulse 3.2s var(--ease) infinite}
+@keyframes mode-pulse{0%,100%{box-shadow:0 0 0 3px rgb(40 88 74/.16)}50%{box-shadow:0 0 0 6px rgb(40 88 74/.05)}}
+.menu-btn{width:46px;height:46px;
+  background:linear-gradient(180deg,#fffef9,#faf5e9);
+  box-shadow:0 6px 16px -7px var(--desk),inset 0 1px 0 #fff}
+.menu-btn span{width:19px}
+@media(hover:hover){.menu-btn:hover{transform:translateY(-1px)}}
+
+/* ---------- Type and section furniture ---------- */
+.section-label{display:flex;align-items:center;gap:14px}
+.section-label::after{content:"";height:1px;flex:0 0 44px;
+  background:linear-gradient(90deg,var(--seal),transparent)}
+h2{letter-spacing:-.018em}
+.section-lede{font-size:18px;line-height:1.62}
+.empty{display:flex;align-items:center;gap:12px}
+.empty::before{content:"";width:9px;height:9px;border-radius:50%;flex:0 0 auto;
+  border:2px solid var(--seal);border-top-color:transparent;
+  animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- Hero ---------- */
+.hero{gap:56px}
+.hero-eyebrow{display:flex;align-items:center;gap:14px;color:var(--soft)}
+.hero-eyebrow::before{content:"";width:34px;height:1px;background:var(--seal)}
+h1{font-size:clamp(46px,9.2vw,84px);line-height:1.02}
+h1 em{position:relative;white-space:nowrap}
+.lede{font-size:19.5px;line-height:1.66}
+.synthetic{transform:rotate(-1.1deg);border-style:dashed;border-width:1.5px;
+  background:rgb(255 253 247/.72);box-shadow:0 8px 20px -14px var(--desk);
+  padding:9px 16px}
+.hero-cta{position:relative;overflow:hidden;padding:17px 34px;font-size:16.5px;
+  box-shadow:0 16px 32px -16px rgb(23 24 20/.55),inset 0 1px 0 rgb(255 255 255/.22)}
+.hero-cta::before{content:"";position:absolute;inset:0;
+  background:linear-gradient(105deg,transparent 32%,rgb(255 248 236/.28) 50%,transparent 68%);
+  transform:translateX(-120%);transition:transform .7s var(--ease)}
+@media(hover:hover){.hero-cta:hover{transform:translateY(-2px)}.hero-cta:hover::before{transform:translateX(120%)}}
+.cta-arrow{display:inline-block;margin-left:6px;transition:transform .4s var(--ease)}
+@media(hover:hover){.hero-cta:hover .cta-arrow{transform:translateY(3px)}}
+
+/* ---------- The letter: paper with a past ---------- */
+.letter{transform:rotate(-.7deg);border-radius:6px 20px 20px 20px;
+  padding:52px 40px 40px;box-shadow:var(--shadow-letter);
+  background:
+    radial-gradient(90% 60% at 84% 0%, rgb(255 250 236/.9), transparent 58%),
+    repeating-linear-gradient(180deg, transparent 0 30px, rgb(23 24 20/.028) 30px 31px),
+    linear-gradient(174deg,#fffef9,#fffdf7 55%,#fbf6ea)}
+.letter::before{content:"";position:absolute;inset:10px;border:1px solid rgb(176 51 36/.14);
+  border-radius:4px 14px 14px 14px;pointer-events:none}
+.letter::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.4 0 0 0 0 0.34 0 0 0 0 0.24 0 0 0 0.045 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+.letter-flap{height:138px;
+  background:
+    linear-gradient(180deg,rgb(244 238 224/.95),rgb(250 246 236/.55) 62%,transparent),
+    linear-gradient(90deg,rgb(110 94 66/.10),transparent 30%,transparent 70%,rgb(110 94 66/.10));
+  border-bottom:1px solid rgb(110 94 66/.28);
+  filter:drop-shadow(0 10px 12px rgb(74 60 40/.14))}
+.letter-to{margin-top:78px}
+.letter-to::after{content:"";display:block;width:52px;height:1px;margin-top:14px;
+  background:var(--seal)}
+.letter-line{font-size:clamp(25px,3.6vw,33px)}
+.letter-foot{max-width:34ch;margin-left:auto;margin-right:auto;line-height:1.55}
+
+/* Wax seal with real pressure: irregular pour, embossed ring, a drip,
+   light caught on the upper-left shoulder. */
+.wax-seal{width:104px;height:104px;margin-top:40px;
+  border-radius:48% 52% 55% 45%/52% 46% 54% 48%;
+  background:
+    radial-gradient(circle at 31% 26%,#e06a52 0%,#c8432f 34%,var(--seal) 58%,var(--seal-deep) 88%,#6f1e14 100%);
+  box-shadow:
+    inset 0 0 0 3px rgb(255 240 224/.34),
+    inset 0 0 0 9px rgb(134 37 26/.35),
+    inset 0 -12px 20px rgb(60 12 8/.42),
+    inset 0 8px 14px rgb(255 214 196/.38),
+    0 16px 30px -12px rgb(134 37 26/.62),
+    0 3px 8px rgb(74 60 40/.28)}
+.wax-seal::before{content:"";position:absolute;inset:13px;border-radius:50%;
+  border:1.5px solid rgb(255 240 224/.42);
+  box-shadow:inset 0 2px 5px rgb(60 12 8/.45),0 1px 2px rgb(255 214 196/.3)}
+.wax-seal::after{content:"";position:absolute;left:16%;bottom:-7px;width:16px;height:22px;
+  border-radius:50% 50% 60% 60%/40% 40% 80% 80%;
+  background:radial-gradient(circle at 38% 24%,#c8432f,var(--seal-deep));
+  box-shadow:inset 0 -4px 7px rgb(60 12 8/.4),0 5px 9px -4px rgb(134 37 26/.55);
+  transform:rotate(14deg)}
+.wax-seal span{font-size:34px;text-shadow:0 1px 2px rgb(60 12 8/.55),0 -1px 1px rgb(255 214 196/.35)}
+.wax-seal.pressed{transform:scale(.9) rotate(-2deg)}
+
+/* ---------- Presence: the ledger of being here ---------- */
+.state-word{position:relative;display:inline-block}
+.state-word::after{content:"";position:absolute;left:2px;right:34%;bottom:-12px;height:2px;
+  background:linear-gradient(90deg,var(--seal),transparent)}
+.state-sub{margin-top:24px;font-size:19px}
+.pulse{margin-top:20px;filter:drop-shadow(0 3px 5px rgb(176 51 36/.18))}
+.facts>div{padding:18px 2px;gap:18px}
+.facts dt{display:flex;align-items:baseline;gap:10px;flex:1}
+.facts dt::after{content:"";flex:1;border-bottom:1px dotted rgb(110 94 66/.45);
+  transform:translateY(-3px)}
+.facts dd{font-size:22px}
+.facts dd.mono{font-size:15.5px;background:rgb(255 253 247/.8);
+  border:1px solid var(--hair);border-radius:8px;padding:4px 10px}
+#checkinForm{position:relative;padding:30px 28px 26px;border-radius:6px 18px 18px 18px;
+  background:linear-gradient(174deg,#fffef9,#fbf6ea);
+  border:1px solid var(--hair);
+  box-shadow:0 20px 40px -26px var(--desk),inset 0 1px 0 #fff}
+#checkinForm::before{content:"";position:absolute;inset:8px;border:1px solid rgb(176 51 36/.12);
+  border-radius:4px 12px 12px 12px;pointer-events:none}
+#checkinForm label{position:relative}
+.checkin-row{position:relative}
+.checkin-row input{min-height:60px;border-radius:12px;font-size:18px;
+  background:rgb(255 255 252/.92);
+  box-shadow:inset 0 2px 5px rgb(74 60 40/.07)}
+.checkin-row input::placeholder{font-family:var(--serif);font-style:italic;color:#9a9584}
+.checkin-row input:focus{border-color:var(--seal);
+  box-shadow:0 0 0 4px rgb(176 51 36/.13),inset 0 2px 5px rgb(74 60 40/.05)}
+.checkin-row button{position:relative;overflow:hidden;min-height:60px;padding:15px 34px;
+  background:linear-gradient(180deg,#c03a29,var(--seal) 55%,var(--seal-deep));
+  box-shadow:0 14px 28px -14px rgb(134 37 26/.75),inset 0 1px 0 rgb(255 214 196/.5)}
+.checkin-row button::before{content:"";position:absolute;inset:0;
+  background:linear-gradient(105deg,transparent 32%,rgb(255 248 236/.32) 50%,transparent 68%);
+  transform:translateX(-120%);transition:transform .7s var(--ease)}
+@media(hover:hover){.checkin-row button:hover::before{transform:translateX(120%)}
+  .checkin-row button:hover{transform:translateY(-1px)}}
+.hint{position:relative}
+.hint.success::before,.hint.error::before{content:"";display:inline-block;
+  width:8px;height:8px;border-radius:50%;margin-right:9px;vertical-align:1px}
+.hint.success::before{background:var(--proven);box-shadow:0 0 0 3px rgb(40 88 74/.16)}
+.hint.error::before{background:var(--seal);box-shadow:0 0 0 3px rgb(176 51 36/.16)}
+
+/* ---------- Silence ladder: a staircase you can feel ---------- */
+.tiers{position:relative;margin-top:56px}
+.tier{position:relative;padding:40px 0 40px 6px;transition:background .45s var(--ease)}
+.tier::before{content:"";position:absolute;left:-1px;top:0;bottom:0;width:1px;
+  background:linear-gradient(180deg,transparent,rgb(176 51 36/.4),transparent)}
+.tier-num{position:relative;font-size:52px;text-shadow:0 2px 0 rgb(255 253 247/.9)}
+.tier h3{font-size:31px;letter-spacing:-.01em}
+.badge{transform:rotate(-1.2deg);font-weight:700;
+  box-shadow:0 5px 12px -7px var(--desk)}
+.badge.released{background:linear-gradient(180deg,#c03a29,var(--seal-deep));
+  box-shadow:0 10px 20px -10px rgb(134 37 26/.8)}
+.tier ul{gap:10px}
+.tier li{font-size:16.5px}
+.tier li::before{top:.46em;width:10px;height:10px;
+  box-shadow:inset 0 0 0 2px rgb(176 51 36/.18),0 2px 5px -2px var(--desk)}
+@media(hover:hover){.tier:hover{background:linear-gradient(90deg,rgb(255 250 236/.75),transparent 72%)}}
+@media(min-width:900px){
+  .tier-num{font-size:76px}
+  .tier{padding-left:14px}
+}
+
+/* ---------- Rehearsal: calendar tabs on a sheet ---------- */
+.sim-controls{gap:12px}
+.sim-btn{padding:13px 24px;background:rgb(255 253 247/.7);
+  box-shadow:0 6px 16px -10px var(--desk),inset 0 1px 0 #fff}
+.sim-btn.active{background:linear-gradient(180deg,#23241f,var(--ink));
+  box-shadow:0 14px 28px -16px rgb(23 24 20/.7),inset 0 1px 0 rgb(255 255 255/.2)}
+@media(hover:hover){.sim-btn:hover{transform:translateY(-1px)}}
+.sim-days{gap:10px;margin-top:30px}
+.day-btn{position:relative;padding:12px 18px 10px;border-radius:12px 12px 4px 4px;
+  border:1px solid transparent;border-bottom:0}
+.day-btn.active{background:linear-gradient(180deg,#fffef9,#fbf6ea);
+  border-color:var(--hair);box-shadow:0 -8px 20px -14px var(--desk),inset 0 2px 0 var(--seal)}
+.sim-view{position:relative;border-radius:6px 20px 20px 20px;padding:36px 34px;
+  background:
+    radial-gradient(90% 60% at 86% 0%, rgb(255 250 236/.9), transparent 58%),
+    repeating-linear-gradient(180deg, transparent 0 30px, rgb(23 24 20/.026) 30px 31px),
+    linear-gradient(174deg,#fffef9,#fbf6ea);
+  box-shadow:var(--shadow-letter)}
+.sim-view::before{content:"";position:absolute;inset:9px;border:1px solid rgb(176 51 36/.13);
+  border-radius:4px 14px 14px 14px;pointer-events:none}
+.sim-view .big{position:relative;letter-spacing:-.015em}
+.sim-tier{position:relative;padding:17px 2px}
+.timeline{position:relative;margin-top:38px;padding-left:26px}
+.timeline::before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:1px;
+  background:linear-gradient(180deg,transparent,rgb(176 51 36/.45) 12%,rgb(176 51 36/.45) 88%,transparent)}
+.timeline li{position:relative;padding:15px 0;border-top:0}
+.timeline li::before{content:"";position:absolute;left:-26px;top:1.35em;width:11px;height:11px;
+  border-radius:50%;background:var(--letter);border:2px solid var(--seal);
+  box-shadow:0 3px 7px -3px var(--desk)}
+.timeline .day{min-width:82px}
+
+/* ---------- Proof: three columns, one seal each ---------- */
+.proof-grid article{position:relative}
+.proof-grid h3{display:flex;align-items:center;gap:13px;font-size:28px}
+.proof-grid h3::before{content:"";width:13px;height:13px;flex:0 0 auto;
+  border-radius:48% 52% 55% 45%/52% 46% 54% 48%;
+  background:radial-gradient(circle at 32% 28%,#d45a44,var(--seal) 58%,var(--seal-deep));
+  box-shadow:inset 0 -2px 4px rgb(60 12 8/.4),0 4px 9px -4px rgb(134 37 26/.65)}
+.proof-grid .mono{display:inline-block;background:rgb(255 253 247/.85);
+  border:1px solid var(--hair);border-radius:9px;padding:6px 11px;
+  box-shadow:inset 0 1px 3px rgb(74 60 40/.06)}
+.ghost{padding:12px 24px;box-shadow:0 8px 18px -12px var(--desk)}
+@media(hover:hover){.ghost:hover{transform:translateY(-1px)}}
+
+/* ---------- Audit: the ledger ---------- */
+.audit li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;
+  padding:14px 10px;border-radius:10px;transition:background .35s var(--ease)}
+.audit li .mono:last-child{margin-left:auto;background:rgb(255 253 247/.8);
+  border:1px solid var(--hair);border-radius:7px;padding:2px 8px}
+@media(hover:hover){.audit li:hover{background:rgb(255 250 236/.8)}}
+
+/* ---------- Menu: a sheet of paper lifted off the desk ---------- */
+.menu-backdrop{background:
+  radial-gradient(90% 70% at 82% 8%, rgb(255 248 230/.20), transparent 55%),
+  rgb(43 36 24/.46);
+  backdrop-filter:blur(7px) saturate(1.1)}
+.menu-sheet{width:min(90vw,396px);padding:104px 38px 44px;
+  background:
+    radial-gradient(120% 52% at 92% 0%, #fffdf4, transparent 60%),
+    linear-gradient(112deg, transparent 30%, rgb(255 250 236/.75) 48%, transparent 66%),
+    repeating-linear-gradient(180deg, transparent 0 30px, rgb(23 24 20/.026) 30px 31px),
+    linear-gradient(176deg,#fffef9,#fbf6ea 70%,#f6efdd);
+  border-left:1px solid rgb(110 94 66/.35);
+  box-shadow:-48px 0 90px -36px rgb(54 42 26/.62),-8px 0 24px -12px rgb(54 42 26/.4),
+    inset 1px 0 0 rgb(255 255 255/.8);
+  transition:transform .6s cubic-bezier(.32,.72,.24,1)}
+.menu-sheet::before{content:"";position:absolute;inset:12px;border:1px solid rgb(176 51 36/.15);
+  border-radius:4px 16px 16px 16px;pointer-events:none}
+.menu-sheet::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.45;
+  mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.4 0 0 0 0 0.34 0 0 0 0 0.24 0 0 0 0.04 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+.menu-watermark{position:absolute;top:64px;right:-72px;width:240px;height:240px;
+  border-radius:50%;display:grid;place-items:center;pointer-events:none;
+  border:1.5px solid rgb(176 51 36/.12);
+  box-shadow:inset 0 0 0 22px rgb(176 51 36/.03),inset 0 0 0 23.5px rgb(176 51 36/.08);
+  transform:rotate(-9deg)}
+.menu-watermark span{font-family:var(--serif);font-style:italic;font-weight:500;
+  font-size:96px;line-height:1;color:rgb(176 51 36/.08)}
+.menu-label{position:relative;display:flex;align-items:center;gap:14px}
+.menu-label::after{content:"";height:1px;flex:0 0 44px;
+  background:linear-gradient(90deg,var(--seal),transparent)}
+.menu-sheet a{position:relative;padding:22px 4px;font-size:32px;border-radius:12px;
+  transition:opacity .55s var(--ease),transform .55s var(--ease),color .3s var(--ease),background .35s var(--ease)}
+.menu-sheet a::after{content:"\2192";position:absolute;right:8px;top:50%;
+  transform:translate(6px,-50%);font-family:var(--sans);font-size:19px;
+  color:var(--seal);opacity:0;transition:opacity .35s var(--ease),transform .35s var(--ease)}
+.menu-sheet a.active::after{opacity:1;transform:translate(0,-50%)}
+.menu-sheet a:active{background:rgb(255 250 236/.9)}
+.menu-sheet a.active{padding-left:14px}
+.menu-sheet a.active::before{content:"";position:absolute;left:0;top:26px;bottom:26px;width:2.5px;
+  border-radius:3px;background:linear-gradient(180deg,var(--seal),transparent)}
+.menu-foot{position:relative;padding-left:52px}
+.menu-foot-seal{position:absolute;left:0;top:20px;display:grid;place-items:center;
+  width:38px;height:38px;color:#fff8ec;font-family:var(--serif);font-style:italic;font-size:19px;
+  border-radius:48% 52% 55% 45%/52% 46% 54% 48%;
+  background:radial-gradient(circle at 32% 28%,#d45a44,var(--seal) 58%,var(--seal-deep));
+  box-shadow:inset 0 0 0 2px rgb(255 240 224/.38),inset 0 -4px 8px rgb(60 12 8/.4),
+    0 8px 16px -8px rgb(134 37 26/.7)}
+
+/* ---------- View transitions: pages of one letter ---------- */
+.view-enter{animation:view-in .6s cubic-bezier(.32,.72,.24,1) both}
+@keyframes view-in{from{opacity:0;transform:translateY(22px) rotate(.25deg)}to{opacity:1;transform:none}}
+.reveal{transition:opacity .65s var(--ease),transform .65s var(--ease)}
+.letter.reveal{transform:translateY(18px) rotate(-2.2deg)}
+.letter.reveal.in{transform:rotate(-.7deg)}
+
+/* ---------- Footer: signed, sealed ---------- */
+footer{position:relative;text-align:left;padding:64px 0 80px}
+footer::before{content:"";position:absolute;top:0;left:0;width:64px;height:2px;
+  background:linear-gradient(90deg,var(--seal),transparent)}
+.footer-brand{font-size:34px}
+
+/* ---------- Desktop composition ---------- */
+@media(min-width:900px){
+  .hero{gap:76px}
+  .letter{padding:58px 46px 44px}
+  .presence-body{gap:84px}
+  .proof-grid article{padding-right:40px}
+  .proof-grid article+article{padding-left:40px}
+  .bg-ghost{right:-.18em}
+}
+@media(max-width:560px){
+  .letter{padding:44px 28px 34px}
+  .letter-to{margin-top:66px}
+  #checkinForm{padding:26px 22px 22px}
+  .sim-view{padding:30px 24px}
+  .menu-sheet{padding:100px 30px 40px}
+  .bg-ghost{font-size:170px;top:10%}
+}
+@media(prefers-reduced-motion:reduce){
+  .bg-dust,.mode::before,.empty::before{animation:none}
+  .hero-cta::before,.checkin-row button::before{display:none}
+  .letter.reveal,.letter.reveal.in{transform:rotate(-.7deg)}
+}
+@media(max-width:560px){.mode{display:none}}
+
+/* Refinements from screenshot review, round 1 */
+.bg-ghost{top:17%;color:rgb(23 24 20/.027);font-size:clamp(120px,19vmin,240px)}
+.sim-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:560px}
+.day-btn{padding-left:6px;padding-right:6px;white-space:nowrap}
+.proof-grid .mono{font-size:13.5px;line-height:1.55;overflow-wrap:anywhere}
+@media(max-width:560px){
+  .hero-eyebrow{font-size:11px;letter-spacing:.1em;flex-wrap:nowrap}
+  .hero-eyebrow::before{flex:0 0 22px}
+  .bg-ghost{font-size:128px;top:21%}
+  .day-btn{font-size:18px}
+  .audit li .mono:last-child{margin-left:0}
+}
+
+/* Glass, permitted by Andi 27 Dec 2026, used only where it lifts the
+   scene: the letterhead floating over the desk, the menu backdrop,
+   the sheet's leading edge, and small chips. Paper stays dominant.
+   Every glass surface carries blur, saturation, a light border, and
+   an offset shadow; text contrast is unchanged. */
+.top{
+  background:linear-gradient(180deg,rgb(255 253 247/.72),rgb(248 244 233/.58));
+  backdrop-filter:blur(18px) saturate(1.5) brightness(1.03);
+  -webkit-backdrop-filter:blur(18px) saturate(1.5) brightness(1.03);
+  box-shadow:0 1px 0 rgb(255 255 255/.75) inset,
+    0 22px 44px -32px rgb(54 42 26/.5)}
+.mode{
+  background:linear-gradient(180deg,rgb(255 255 252/.66),rgb(251 247 236/.5));
+  backdrop-filter:blur(10px) saturate(1.4);
+  -webkit-backdrop-filter:blur(10px) saturate(1.4);
+  border-color:rgb(255 255 255/.65);
+  box-shadow:0 8px 20px -12px rgb(54 42 26/.45),inset 0 1px 0 rgb(255 255 255/.9)}
+.menu-btn{
+  background:linear-gradient(180deg,rgb(255 255 252/.7),rgb(250 245 233/.55));
+  backdrop-filter:blur(10px) saturate(1.4);
+  -webkit-backdrop-filter:blur(10px) saturate(1.4);
+  border-color:rgb(255 255 255/.6)}
+.synthetic{
+  background:linear-gradient(180deg,rgb(255 253 247/.62),rgb(255 250 238/.45));
+  backdrop-filter:blur(8px) saturate(1.35);
+  -webkit-backdrop-filter:blur(8px) saturate(1.35)}
+.menu-backdrop{
+  background:
+    radial-gradient(90% 70% at 82% 8%, rgb(255 248 230/.26), transparent 55%),
+    linear-gradient(100deg,rgb(43 36 24/.34),rgb(43 36 24/.52));
+  backdrop-filter:blur(12px) saturate(1.45) brightness(.96);
+  -webkit-backdrop-filter:blur(12px) saturate(1.45) brightness(.96)}
+/* The sheet keeps its paper body; only its leading edge catches glass
+   light, a bright bevel where the sheet lifts off the desk. */
+.menu-sheet{border-left:1px solid rgb(255 255 255/.55);
+  box-shadow:-52px 0 96px -36px rgb(54 42 26/.66),
+    -10px 0 28px -12px rgb(54 42 26/.45),
+    inset 2px 0 0 rgb(255 255 255/.85),
+    inset 14px 0 28px -18px rgb(255 250 236/.9)}
+.facts dd.mono,.proof-grid .mono,.audit li .mono:last-child{
+  background:linear-gradient(180deg,rgb(255 255 252/.64),rgb(251 247 236/.48));
+  backdrop-filter:blur(8px) saturate(1.35);
+  -webkit-backdrop-filter:blur(8px) saturate(1.35);
+  border-color:rgb(255 255 255/.6);
+  box-shadow:0 8px 18px -12px rgb(54 42 26/.4),inset 0 1px 0 rgb(255 255 255/.9)}
+.day-btn.active{
+  background:linear-gradient(180deg,rgb(255 255 252/.7),rgb(251 246 234/.55));
+  backdrop-filter:blur(8px) saturate(1.35);
+  -webkit-backdrop-filter:blur(8px) saturate(1.35)}
+.badge{
+  background:linear-gradient(180deg,rgb(255 255 252/.66),rgb(251 247 236/.5));
+  backdrop-filter:blur(8px) saturate(1.35);
+  -webkit-backdrop-filter:blur(8px) saturate(1.35);
+  border-color:rgb(255 255 255/.6)}
+.badge.released{background:linear-gradient(180deg,#c03a29,var(--seal-deep))}
+@supports not (backdrop-filter:blur(1px)){
+  .top,.mode,.menu-btn,.synthetic,.facts dd.mono,.proof-grid .mono,
+  .audit li .mono:last-child,.day-btn.active,.badge{background:var(--letter)}
+  .menu-backdrop{background:rgb(43 36 24/.52)}
+}

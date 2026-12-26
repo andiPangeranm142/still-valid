@@ -21,6 +21,8 @@
     <path class="bg-pulse-beat" d="M-40 596 H520 l26 -34 l34 68 l26 -34 H980 l26 -34 l34 68 l26 -34 H1480"/>
   </svg>
   <div class="bg-ruler"></div>
+  <div class="bg-ghost">quiet</div>
+  <div class="bg-dust"></div>
   <div class="bg-grain"></div>
   <div class="bg-vignette"></div>
 </div>
@@ -43,13 +45,14 @@
 </header>
 <div class="menu-backdrop" id="menuBackdrop" hidden></div>
 <nav class="menu-sheet" id="menuSheet" aria-label="Menu" hidden>
+  <div class="menu-watermark" aria-hidden="true"><span>SV</span></div>
   <p class="menu-label">Still Valid</p>
   <a href="#home" data-nav="home"><span class="menu-num">01</span>Home<em>presence and check-in</em></a>
   <a href="#ladder" data-nav="ladder"><span class="menu-num">02</span>Silence Ladder<em>what opens, and when</em></a>
   <a href="#rehearse" data-nav="rehearse"><span class="menu-num">03</span>Rehearsal<em>practice the quiet days</em></a>
   <a href="#proof" data-nav="proof"><span class="menu-num">04</span>Proof<em>trust you can verify</em></a>
   <a href="#audit" data-nav="audit"><span class="menu-num">05</span>Audit<em>the append-only record</em></a>
-  <p class="menu-foot">Sealed in Box. Hash chained.<br>Yours to cancel while you can answer.</p>
+  <p class="menu-foot"><span class="menu-foot-seal" aria-hidden="true">S</span>Sealed in Box. Hash chained.<br>Yours to cancel while you can answer.</p>
 </nav>
 
 <main id="top">
@@ -62,7 +65,7 @@
         in Box for the people you trust. Slowly, reversibly, and only after a
         cooling-off window you can cancel with one check-in.</p>
       <p class="synthetic" id="syntheticNote" hidden>Public demo. Synthetic people and packets. This Sprite has no Box access.</p>
-      <a class="hero-cta" href="#presence">Prove presence</a>
+      <a class="hero-cta" href="#presence">Prove presence <span class="cta-arrow" aria-hidden="true">&darr;</span></a>
     </div>
     <div class="letter reveal" aria-hidden="true">
       <div class="letter-flap"></div>
