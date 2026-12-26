@@ -1,0 +1,123 @@
+"use strict";
+const $ = (id) => document.getElementById(id);
+const fmtDate = (ts) => ts ? new Date(ts * 1000).toLocaleString([], {dateStyle: "medium", timeStyle: "short"}) : "—";
+const fmtHours = (h) => h < 48 ? `${h.toFixed(1)} hours` : `${(h / 24).toFixed(1)} days`;
+const STATE_TEXT = {
+  present: ["Still here", "The owner has answered. Nothing is armed."],
+  watch: ["Watching", "A check-in is overdue. Still Valid is paying attention."],
+  cooling_off: ["Cooling off", "A tier is armed. One check-in cancels it as a false alarm."],
+  released: ["Packet opened", "Silence outlasted every safeguard. A tier has released."],
+};
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok && !data.error) data.error = `request failed (${r.status})`;
+  return data;
+}
+
+async function loadState() {
+  const st = await api("/api/state");
+  if (st.error) { $("stateWord").textContent = "Unreachable"; $("stateSub").textContent = st.error; return; }
+  $("modeBadge").textContent = st.mode === "demo" ? "public demo · synthetic" : "private worker";
+  $("syntheticNote").hidden = st.mode !== "demo";
+  const [word, sub] = STATE_TEXT[st.state] || [st.state, ""];
+  $("stateWord").textContent = word;
+  $("stateSub").textContent = sub;
+  $("lastCheckin").textContent = fmtDate(st.last_checkin_at);
+  $("silence").textContent = fmtHours(st.silence_hours);
+  $("seq").textContent = String(st.checkin_seq);
+  $("rootHash").textContent = st.manifest_root.slice(0, 16) + "…";
+  const frac = Math.min(1, st.silence_hours / Math.max(1, st.tiers[0]?.silence_hours || 72));
+  $("ringValue").style.strokeDashoffset = String(553 * (1 - frac * 0.92));
+  $("ringValue").style.stroke = st.state === "cooling_off" || st.state === "released"
+    ? "var(--alarm)" : st.state === "watch" ? "var(--ember)" : "var(--amber)";
+  $("manifestProof").textContent = st.manifest_valid
+    ? `chain valid · root ${st.manifest_root.slice(0, 24)}…` : "CHAIN BROKEN";
+  $("auditProof").textContent = st.audit_valid ? "audit chain valid" : "AUDIT CHAIN BROKEN";
+  $("tiers").innerHTML = st.tiers.map((t) => `
+    <article class="tier ${t.status}">
+      <div class="tier-head"><h3>${t.tier_index + 1}. ${t.name}</h3>
+        <span class="badge ${t.status}">${t.status.replace("_", " ")}</span></div>
+      <p>Arms after <strong>${fmtHours(t.silence_hours)}</strong> of silence, then waits
+         <strong>${fmtHours(t.cooling_off_hours)}</strong> of cooling-off before release
+         to ${t.recipient}.</p>
+      ${t.status === "pending" ? `<p>Armed ${fmtDate(t.armed_at)} · releases ${fmtDate(t.release_at)} unless the owner answers.</p>` : ""}
+      ${t.status === "released" ? `<p>Released ${fmtDate(t.released_at)}.</p>` : ""}
+      <ul>${t.items.map((i) => `<li>${i.title}${i.body ? ` — ${i.body}` : " · sealed"}</li>`).join("")}</ul>
+    </article>`).join("");
+  $("auditList").innerHTML = (st.audit || []).slice().reverse().map((e) =>
+    `<li><span class="mono">${fmtDate(e.at)}</span> · ${e.kind.replaceAll("_", " ")}
+     <span class="mono">${e.hash.slice(0, 12)}…</span></li>`).join("");
+}
+
+$("checkinForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const btn = $("checkinBtn"), msg = $("checkinMsg");
+  btn.disabled = true; msg.className = "hint"; msg.textContent = "Proving presence…";
+  try {
+    const { nonce } = await api("/api/challenge");
+    const res = await api("/api/checkin", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({nonce, phrase: $("phrase").value, client_at: Date.now() / 1000}),
+    });
+    if (res.ok) {
+      msg.className = "hint success";
+      msg.textContent = res.cancelled_tiers.length
+        ? `Welcome back. False alarm cancelled for tier ${res.cancelled_tiers.map((i) => i + 1).join(", ")} — proof ${res.proof.slice(0, 12)}…`
+        : `Presence proven. Check-in #${res.seq}, proof ${res.proof.slice(0, 12)}…`;
+      $("phrase").value = "";
+    } else {
+      msg.className = "hint error"; msg.textContent = res.error || "Check-in refused.";
+    }
+  } catch (e) {
+    msg.className = "hint error"; msg.textContent = `Network error: ${e.message}`;
+  } finally { btn.disabled = false; loadState(); }
+});
+
+let simData = null, simDay = 7;
+async function loadSim(scenario) {
+  $("simView").innerHTML = '<p class="empty">Running the real state machine on a synthetic clock…</p>';
+  simData = await api("/api/simulate", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({days: [1, 3, 7, 30],
+                          checkin_days: scenario === "returns" ? [3.5] : []}),
+  });
+  $("simDays").innerHTML = simData.snapshots.map((s) =>
+    `<button class="day-btn ${s.day === simDay ? "active" : ""}" data-day="${s.day}">Day ${s.day}</button>`).join("");
+  document.querySelectorAll(".day-btn").forEach((b) =>
+    b.addEventListener("click", () => { simDay = Number(b.dataset.day); renderSim(); }));
+  const label = {tier_armed: "arms (cooling-off starts)", tier_released: "RELEASES",
+                 checkin: "owner answers", last_checkin: "last check-in"};
+  $("simTimeline").innerHTML = simData.timeline.map((e) =>
+    `<li><span class="day">DAY ${e.day}</span>${e.tier ? `<strong>${e.tier}</strong> ` : ""}${label[e.kind] || e.kind}
+     ${e.note ? `— ${e.note}` : ""}${e.cancelled_tiers?.length ? ` Cancelled tier ${e.cancelled_tiers.map((i) => i + 1).join(", ")}.` : ""}</li>`).join("");
+  renderSim();
+}
+function renderSim() {
+  document.querySelectorAll(".day-btn").forEach((b) =>
+    b.classList.toggle("active", Number(b.dataset.day) === simDay));
+  const s = simData.snapshots.find((x) => x.day === simDay);
+  const [word] = STATE_TEXT[s.state] || [s.state];
+  $("simView").innerHTML = `<p class="big">Day ${s.day}: ${word}</p>
+    <p class="hint">${fmtHours(s.silence_hours)} of silence. Synthetic rehearsal — nothing leaves this Sprite.</p>
+    ${s.tiers.map((t) => `<div class="sim-tier"><span>${t.name} → ${t.recipient}</span>
+      <span class="badge ${t.status}">${t.status}</span></div>`).join("")}`;
+}
+document.querySelectorAll(".sim-btn").forEach((b) =>
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".sim-btn").forEach((x) => x.classList.toggle("active", x === b));
+    loadSim(b.dataset.sim);
+  }));
+
+$("tamperBtn").addEventListener("click", async () => {
+  const res = await api("/api/tamper-demo", {method: "POST",
+    headers: {"Content-Type": "application/json"}, body: "{}"});
+  $("tamperMsg").className = "hint " + (res.tampered_manifest_valid ? "error" : "success");
+  $("tamperMsg").textContent = res.error || (res.tampered_manifest_valid
+    ? "Tampering went undetected — this should never happen."
+    : `Tampered copy rejected by the chain. Real manifest still valid: ${res.real_manifest_valid}.`);
+});
+
+loadState();
+loadSim("silent");

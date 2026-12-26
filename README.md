@@ -1,0 +1,59 @@
+# Still Valid
+
+**The agent that prepares your family for the day you cannot answer.**
+
+Still Valid is a personal agent that acts when its owner goes silent. The
+owner checks in periodically to prove they are still here. If silence passes
+the thresholds the owner set, the agent escalates in stages and opens sealed
+packets in Box for trusted people — slowly, reversibly, and only after a
+cooling-off window that one check-in can cancel as a false alarm.
+
+Built for Fly.io Hack-mas 2026. Deterministic, no LLM, no paid services,
+Python standard library only.
+
+## The mechanism
+
+1. **Check-in.** Presence is proven with a one-time challenge nonce plus a
+   phrase. Replays are refused; a client clock ahead of the server is refused.
+2. **Silence ladder.** Each tier arms when silence passes its threshold
+   (default: 3 days, 7 days, 30 days), then waits out a cooling-off window
+   (24h, 48h, 72h). Release requires threshold **and** cooling-off, with no
+   check-in in between.
+3. **False-alarm cancel.** A check-in during cooling-off cancels every
+   pending tier and records cryptographic proof in the audit chain.
+4. **Sealed packets.** Every packet item is committed into one SHA-256 hash
+   chain in tier order. Before release you can see titles and hashes, never
+   bodies. Editing anything sealed breaks the chain.
+5. **Append-only audit.** Check-ins, armings, cancellations, and releases
+   are hash-chained. History cannot be quietly rewritten.
+6. **Clock guard.** Time never runs backwards inside the machine: a rolled
+   back clock cannot release a tier early or erase silence.
+
+## Two Sprites, one key
+
+- `still-valid-demo` — public demo, synthetic labeled people and packets,
+  **restricted from Box** by connector access policy.
+- `still-valid-worker` — private, the only Sprite on the Box connector
+  policy (name prefix). It seals the packet manifest into Box through the
+  Sprites connector gateway and reads it back to verify the hash. The Box
+  OAuth token never enters either Sprite. Box Sign is never used.
+- A daily automation wakes the worker, ticks the silence machine, and lets
+  it sleep again. State lives in SQLite on the Sprite disk.
+
+## Run it
+
+```bash
+python3 -m unittest discover -s tests   # 14 tests, incl. held-out adversarial
+STILL_VALID_MODE=demo STILL_VALID_DB=/tmp/sv.db PORT=8080 python3 app.py
+./deploy.sh                              # both Sprites + automation + URLs
+```
+
+## Proof
+
+- 14/14 tests pass locally and on both Sprites, including 300 randomized
+  held-out scenarios with **0 false releases**, tamper detection, replay
+  refusal, and clock-rollback handling.
+- The simulation in the UI runs the real state machine on a synthetic clock
+  (day 1 / 3 / 7 / 30, plus an owner-returns-during-cooling-off scenario).
+- In this build every person and packet is synthetic and labeled. No real
+  trusted person is contacted.

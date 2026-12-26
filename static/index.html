@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Still Valid — the agent that acts when you go silent</title>
+<meta name="description" content="A personal agent on a Fly.io Sprite that prepares your family for the day you cannot answer.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+<header class="top">
+  <div class="brand"><span class="lamp" aria-hidden="true"></span> STILL&nbsp;VALID</div>
+  <div class="mode" id="modeBadge">loading</div>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="kicker">A personal agent on a Fly.io Sprite</p>
+    <h1>The agent that prepares your family for the day you cannot answer.</h1>
+    <p class="lede">You check in to prove you are still here. If you go silent past the
+      thresholds <em>you</em> set, Still Valid escalates in stages and opens sealed
+      packets in Box for the people you trust — slowly, reversibly, and only after a
+      cooling-off window you can cancel with one check-in.</p>
+    <p class="synthetic" id="syntheticNote" hidden>Public demo · synthetic people and packets · this Sprite has no Box access</p>
+  </section>
+
+  <section class="pulse-card" aria-live="polite">
+    <div class="ring-wrap">
+      <svg class="ring" viewBox="0 0 200 200" role="img" aria-label="Presence pulse">
+        <circle class="ring-track" cx="100" cy="100" r="88"></circle>
+        <circle class="ring-value" id="ringValue" cx="100" cy="100" r="88"></circle>
+      </svg>
+      <div class="ring-center">
+        <div class="state-word" id="stateWord">…</div>
+        <div class="state-sub" id="stateSub">reading the machine</div>
+      </div>
+    </div>
+    <div class="pulse-side">
+      <div class="facts">
+        <div><span>Last check-in</span><strong id="lastCheckin">—</strong></div>
+        <div><span>Silence so far</span><strong id="silence">—</strong></div>
+        <div><span>Check-ins proven</span><strong id="seq">—</strong></div>
+        <div><span>Sealed root hash</span><strong class="mono" id="rootHash">—</strong></div>
+      </div>
+      <form id="checkinForm">
+        <label for="phrase">Prove presence — type the phrase</label>
+        <div class="checkin-row">
+          <input id="phrase" name="phrase" autocomplete="off" placeholder="I am here" required>
+          <button type="submit" id="checkinBtn">I am here</button>
+        </div>
+        <p class="hint" id="checkinMsg">Each check-in burns a one-time challenge. Replays are refused.</p>
+      </form>
+    </div>
+  </section>
+
+  <section>
+    <h2>The ladder of silence</h2>
+    <p class="section-lede">Nothing opens all at once. Each tier arms at its threshold,
+      waits out a cooling-off window, and only then releases. Contents stay sealed —
+      you see titles and hashes, never bodies — until a tier actually opens.</p>
+    <div id="tiers" class="tiers"><p class="empty">Loading tiers…</p></div>
+  </section>
+
+  <section>
+    <h2>Rehearse the future</h2>
+    <p class="section-lede">The real state machine, run on a synthetic clock. No packet
+      is released anywhere; this is the rehearsal your family never has to improvise.</p>
+    <div class="sim-controls" role="group" aria-label="Simulation scenario">
+      <button data-sim="silent" class="sim-btn active">Owner goes silent</button>
+      <button data-sim="returns" class="sim-btn">Owner returns on day 3.5</button>
+    </div>
+    <div class="sim-days" id="simDays" role="tablist" aria-label="Simulation day"></div>
+    <div id="simView" class="sim-view"><p class="empty">Running simulation…</p></div>
+    <ol id="simTimeline" class="timeline"></ol>
+  </section>
+
+  <section>
+    <h2>Proof, not promises</h2>
+    <div class="proof-grid">
+      <article>
+        <h3>Hash-chained seal</h3>
+        <p>Every packet item is committed into one SHA-256 chain in tier order.
+           Edit anything sealed and the chain breaks.</p>
+        <p class="mono" id="manifestProof">verifying…</p>
+        <button id="tamperBtn" class="ghost">Try to tamper with a copy</button>
+        <p class="hint" id="tamperMsg"></p>
+      </article>
+      <article>
+        <h3>Append-only audit</h3>
+        <p>Check-ins, armings, cancellations, and releases are hash-chained.
+           History cannot be quietly rewritten.</p>
+        <p class="mono" id="auditProof">verifying…</p>
+      </article>
+      <article>
+        <h3>Two Sprites, one key</h3>
+        <p>The public demo Sprite is <strong>restricted</strong> from Box by connector
+           policy. Only the private worker can seal packets into Box, and the Box
+           token never enters either Sprite.</p>
+        <p class="mono" id="boxProof">worker seals manifest → Box → read-back hash check</p>
+      </article>
+    </div>
+    <ol id="auditList" class="audit"></ol>
+  </section>
+
+  <footer>
+    <p>Still Valid · built for Fly.io Hack-mas 2026 · deterministic, no LLM, no paid services.</p>
+    <p class="hint">In this build every person and packet is synthetic and labeled. No real
+      trusted person is contacted, and Box Sign is never used.</p>
+  </footer>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

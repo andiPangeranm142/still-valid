@@ -1,0 +1,443 @@
+"""Still Valid core: a silence state machine with sealed, staged disclosure.
+
+The owner proves presence with periodic check-ins. If silence passes the
+thresholds the owner set, escalation tiers move through a cooling-off window
+before anything is released. A check-in inside that window cancels the
+pending release as a false alarm, with proof recorded in a hash-chained,
+append-only audit log. Sealed packet contents are committed into a SHA-256
+hash chain so tampering is detectable and no tier opens before its time.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import secrets
+import sqlite3
+import time
+from dataclasses import dataclass, field
+
+GENESIS = "0" * 64
+MAX_CLOCK_SKEW_S = 300
+
+
+def sha256_hex(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def canonical(obj) -> bytes:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()
+
+
+@dataclass
+class Tier:
+    name: str
+    silence_hours: float          # silence needed before this tier arms
+    cooling_off_hours: float      # cancellable window before release
+    recipient: str                # trusted person label (synthetic in demo)
+    contents: list = field(default_factory=list)  # list of {title, body}
+
+    def to_dict(self):
+        return {
+            "name": self.name,
+            "silence_hours": self.silence_hours,
+            "cooling_off_hours": self.cooling_off_hours,
+            "recipient": self.recipient,
+            "contents": self.contents,
+        }
+
+    @staticmethod
+    def from_dict(d):
+        return Tier(d["name"], float(d["silence_hours"]), float(d["cooling_off_hours"]),
+                    d["recipient"], list(d.get("contents", [])))
+
+
+def default_policy() -> dict:
+    return {
+        "owner_label": "the owner",
+        "checkin_interval_hours": 24,
+        "tiers": [
+            Tier("First call", 72, 24, "Trusted person A (synthetic)", [
+                {"title": "Please check on me",
+                 "body": "I have not checked in for three days. Please call, then visit if I do not answer."},
+            ]).to_dict(),
+            Tier("Sealed packet", 168, 48, "Trusted person A (synthetic)", [
+                {"title": "Where things are",
+                 "body": "Spare key, landlord contact, pet care notes, and the list of people to call first."},
+                {"title": "Bills that cannot wait",
+                 "body": "Rent, utilities, and subscriptions that keep running, with due dates."},
+            ]).to_dict(),
+            Tier("Full packet", 720, 72, "Trusted person B (synthetic)", [
+                {"title": "Accounts inventory",
+                 "body": "Every account that matters, where it lives, and how recovery is supposed to work."},
+                {"title": "My wishes",
+                 "body": "What I want done, in my own words, written while I could still answer."},
+            ]).to_dict(),
+        ],
+    }
+
+
+class StillValid:
+    """Persistent silence machine. All times are epoch seconds (float)."""
+
+    def __init__(self, db_path: str = ":memory:", policy: dict | None = None,
+                 synthetic: bool = True):
+        self.synthetic = synthetic
+        self.db = sqlite3.connect(db_path, check_same_thread=False)
+        self.db.row_factory = sqlite3.Row
+        self._init_schema()
+        if self._get("policy") is None:
+            self._set("policy", json.dumps(policy or default_policy()))
+            self._set("last_checkin_at", str(time.time()))
+            self._set("checkin_seq", "0")
+            self._set("last_seen_at", str(time.time()))
+            self._audit(time.time(), "policy_created", {"synthetic": synthetic})
+            self._reseal(time.time())
+
+    # ---------- storage ----------
+    def _init_schema(self):
+        self.db.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);
+            CREATE TABLE IF NOT EXISTS nonces (nonce TEXT PRIMARY KEY, used_at REAL);
+            CREATE TABLE IF NOT EXISTS challenges (nonce TEXT PRIMARY KEY, issued_at REAL);
+            CREATE TABLE IF NOT EXISTS audit (
+                seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                at REAL, kind TEXT, detail TEXT, prev_hash TEXT, hash TEXT);
+            CREATE TABLE IF NOT EXISTS tier_state (
+                tier_index INTEGER PRIMARY KEY, status TEXT,
+                armed_at REAL, release_at REAL, released_at REAL);
+            """
+        )
+        self.db.commit()
+
+    def _get(self, k):
+        row = self.db.execute("SELECT v FROM kv WHERE k=?", (k,)).fetchone()
+        return row["v"] if row else None
+
+    def _set(self, k, v):
+        self.db.execute("INSERT INTO kv(k,v) VALUES(?,?) "
+                        "ON CONFLICT(k) DO UPDATE SET v=excluded.v", (k, v))
+        self.db.commit()
+
+    @property
+    def policy(self) -> dict:
+        return json.loads(self._get("policy"))
+
+    def tiers(self) -> list[Tier]:
+        return [Tier.from_dict(t) for t in self.policy["tiers"]]
+
+    def last_checkin_at(self) -> float:
+        return float(self._get("last_checkin_at"))
+
+    # ---------- monotonic clock guard ----------
+    def _guarded_now(self, now: float) -> float:
+        """Never let time run backwards: a rolled-back clock cannot un-arm
+        or prematurely release a tier, and cannot erase silence."""
+        last_seen = float(self._get("last_seen_at") or 0)
+        effective = max(now, last_seen)
+        if effective > last_seen:
+            self._set("last_seen_at", str(effective))
+        return effective
+
+    # ---------- audit hash chain ----------
+    def _audit(self, at: float, kind: str, detail: dict) -> str:
+        row = self.db.execute(
+            "SELECT hash FROM audit ORDER BY seq DESC LIMIT 1").fetchone()
+        prev = row["hash"] if row else GENESIS
+        payload = {"at": at, "kind": kind, "detail": detail, "prev": prev}
+        h = sha256_hex(canonical(payload))
+        self.db.execute(
+            "INSERT INTO audit(at,kind,detail,prev_hash,hash) VALUES(?,?,?,?,?)",
+            (at, kind, json.dumps(detail, sort_keys=True), prev, h))
+        self.db.commit()
+        return h
+
+    def audit_log(self) -> list[dict]:
+        rows = self.db.execute("SELECT * FROM audit ORDER BY seq").fetchall()
+        return [{"seq": r["seq"], "at": r["at"], "kind": r["kind"],
+                 "detail": json.loads(r["detail"]), "hash": r["hash"],
+                 "prev_hash": r["prev_hash"]} for r in rows]
+
+    def verify_audit(self) -> bool:
+        prev = GENESIS
+        for e in self.audit_log():
+            if e["prev_hash"] != prev:
+                return False
+            payload = {"at": e["at"], "kind": e["kind"],
+                       "detail": e["detail"], "prev": prev}
+            if sha256_hex(canonical(payload)) != e["hash"]:
+                return False
+            prev = e["hash"]
+        return True
+
+    # ---------- sealed packet ----------
+    def _reseal(self, at: float) -> dict:
+        """Commit every tier's contents into one hash chain, in tier order.
+        The manifest proves what was sealed and in what order, without
+        revealing contents of tiers that have not opened."""
+        chain = GENESIS
+        manifest_tiers = []
+        for i, tier in enumerate(self.tiers()):
+            items = []
+            for item in tier.contents:
+                item_hash = sha256_hex(canonical(
+                    {"tier": i, "title": item["title"], "body": item["body"]}))
+                chain = sha256_hex(canonical(
+                    {"prev": chain, "item": item_hash, "tier": i,
+                     "release_after_silence_hours": tier.silence_hours}))
+                items.append({"title": item["title"], "item_hash": item_hash,
+                              "chain_hash": chain})
+            manifest_tiers.append({
+                "tier_index": i, "name": tier.name, "recipient": tier.recipient,
+                "silence_hours": tier.silence_hours,
+                "cooling_off_hours": tier.cooling_off_hours, "items": items})
+        manifest = {"sealed_at": at, "synthetic": self.synthetic,
+                    "tiers": manifest_tiers, "root_hash": chain}
+        self._set("manifest", json.dumps(manifest))
+        return manifest
+
+    def manifest(self) -> dict:
+        return json.loads(self._get("manifest"))
+
+    def verify_manifest(self, manifest: dict | None = None) -> bool:
+        """Recompute the chain from current contents and compare. Any edit
+        to a sealed item, tier order, or release condition breaks it."""
+        manifest = manifest or self.manifest()
+        chain = GENESIS
+        tiers = self.tiers()
+        if len(manifest.get("tiers", [])) != len(tiers):
+            return False
+        for i, tier in enumerate(tiers):
+            mt = manifest["tiers"][i]
+            if mt["silence_hours"] != tier.silence_hours or len(mt["items"]) != len(tier.contents):
+                return False
+            for j, item in enumerate(tier.contents):
+                item_hash = sha256_hex(canonical(
+                    {"tier": i, "title": item["title"], "body": item["body"]}))
+                if mt["items"][j]["item_hash"] != item_hash:
+                    return False
+                chain = sha256_hex(canonical(
+                    {"prev": chain, "item": item_hash, "tier": i,
+                     "release_after_silence_hours": tier.silence_hours}))
+                if mt["items"][j]["chain_hash"] != chain:
+                    return False
+        return manifest.get("root_hash") == chain
+
+    # ---------- check-in with replay protection ----------
+    def issue_challenge(self, now: float | None = None) -> str:
+        now = self._guarded_now(now if now is not None else time.time())
+        nonce = secrets.token_hex(16)
+        self.db.execute("INSERT INTO challenges(nonce,issued_at) VALUES(?,?)",
+                        (nonce, now))
+        self.db.commit()
+        return nonce
+
+    def checkin(self, nonce: str, phrase: str, now: float | None = None,
+                client_at: float | None = None) -> dict:
+        now = self._guarded_now(now if now is not None else time.time())
+        if client_at is not None and client_at - now > MAX_CLOCK_SKEW_S:
+            return {"ok": False, "error": "client clock is ahead of the server; check-in refused"}
+        if phrase.strip().lower() != "i am here":
+            return {"ok": False, "error": "presence phrase does not match"}
+        row = self.db.execute("SELECT nonce FROM challenges WHERE nonce=?",
+                              (nonce,)).fetchone()
+        if row is None:
+            return {"ok": False, "error": "unknown or already used challenge; replay refused"}
+        self.db.execute("DELETE FROM challenges WHERE nonce=?", (nonce,))
+        self.db.execute("INSERT INTO nonces(nonce,used_at) VALUES(?,?)", (nonce, now))
+        self.db.commit()
+
+        cancelled = []
+        for ts in self._tier_states():
+            if ts["status"] == "pending":
+                self._set_tier(ts["tier_index"], "cancelled", ts["armed_at"],
+                               ts["release_at"], None)
+                cancelled.append(ts["tier_index"])
+        seq = int(self._get("checkin_seq") or 0) + 1
+        self._set("checkin_seq", str(seq))
+        self._set("last_checkin_at", str(now))
+        proof = sha256_hex(canonical({"nonce": nonce, "seq": seq, "at": now}))
+        self._audit(now, "checkin", {"seq": seq, "proof": proof,
+                                     "cancelled_tiers": cancelled})
+        if cancelled:
+            self._audit(now, "false_alarm_cancelled",
+                        {"tiers": cancelled, "proof": proof})
+        # A fresh check-in re-arms every tier that has not been released.
+        for ts in self._tier_states():
+            if ts["status"] in ("cancelled", "armed"):
+                self._set_tier(ts["tier_index"], "sealed", None, None, None)
+        return {"ok": True, "seq": seq, "at": now, "proof": proof,
+                "cancelled_tiers": cancelled}
+
+    # ---------- tier state ----------
+    def _tier_states(self) -> list[dict]:
+        states = []
+        for i in range(len(self.tiers())):
+            row = self.db.execute(
+                "SELECT * FROM tier_state WHERE tier_index=?", (i,)).fetchone()
+            if row is None:
+                states.append({"tier_index": i, "status": "sealed",
+                               "armed_at": None, "release_at": None,
+                               "released_at": None})
+            else:
+                states.append({"tier_index": i, "status": row["status"],
+                               "armed_at": row["armed_at"],
+                               "release_at": row["release_at"],
+                               "released_at": row["released_at"]})
+        return states
+
+    def _set_tier(self, i, status, armed_at, release_at, released_at):
+        self.db.execute(
+            "INSERT INTO tier_state(tier_index,status,armed_at,release_at,released_at) "
+            "VALUES(?,?,?,?,?) ON CONFLICT(tier_index) DO UPDATE SET "
+            "status=excluded.status, armed_at=excluded.armed_at, "
+            "release_at=excluded.release_at, released_at=excluded.released_at",
+            (i, status, armed_at, release_at, released_at))
+        self.db.commit()
+
+    # ---------- the tick: silence becomes escalation ----------
+    def tick(self, now: float | None = None, simulate: bool = False) -> list[dict]:
+        """Advance the machine to `now`. Returns events that fired.
+        A tier arms when silence passes its threshold, then waits out its
+        cooling-off window. Release happens only after both, and only if no
+        check-in arrived in between (a check-in resets last_checkin_at and
+        cancels pending tiers, so release can never race past it)."""
+        now = self._guarded_now(now if now is not None else time.time())
+        silence_h = (now - self.last_checkin_at()) / 3600.0
+        events = []
+        for i, tier in enumerate(self.tiers()):
+            ts = self._tier_states()[i]
+            if ts["status"] == "released":
+                continue
+            if ts["status"] == "sealed" and silence_h >= tier.silence_hours:
+                armed_at = self.last_checkin_at() + tier.silence_hours * 3600
+                release_at = armed_at + tier.cooling_off_hours * 3600
+                self._set_tier(i, "pending", armed_at, release_at, None)
+                ts = {"tier_index": i, "status": "pending",
+                      "armed_at": armed_at, "release_at": release_at,
+                      "released_at": None}
+                ev = {"kind": "tier_armed", "tier_index": i, "tier": tier.name,
+                      "at": armed_at, "release_at": release_at,
+                      "recipient": tier.recipient, "simulate": simulate}
+                events.append(ev)
+                self._audit(now, "tier_armed", ev)
+            if ts["status"] == "pending" and now >= ts["release_at"]:
+                # Final guard: silence must still cover threshold + cooling.
+                if silence_h >= tier.silence_hours + tier.cooling_off_hours:
+                    self._set_tier(i, "released", ts["armed_at"],
+                                   ts["release_at"], now)
+                    ev = {"kind": "tier_released", "tier_index": i,
+                          "tier": tier.name, "at": now,
+                          "recipient": tier.recipient, "simulate": simulate}
+                    events.append(ev)
+                    self._audit(now, "tier_released", ev)
+        return events
+
+    def status(self, now: float | None = None) -> dict:
+        now = self._guarded_now(now if now is not None else time.time())
+        silence_s = max(0.0, now - self.last_checkin_at())
+        tiers = []
+        for i, tier in enumerate(self.tiers()):
+            ts = self._tier_states()[i]
+            opened = ts["status"] == "released"
+            tiers.append({
+                "tier_index": i, "name": tier.name, "recipient": tier.recipient,
+                "silence_hours": tier.silence_hours,
+                "cooling_off_hours": tier.cooling_off_hours,
+                "status": ts["status"], "armed_at": ts["armed_at"],
+                "release_at": ts["release_at"], "released_at": ts["released_at"],
+                # Contents are visible only after release. Before that, only
+                # titles and hashes: proof of sealing without disclosure.
+                "items": [{"title": c["title"],
+                           "body": c["body"] if opened else None}
+                          for c in tier.contents],
+            })
+        pending = [t for t in tiers if t["status"] == "pending"]
+        if pending:
+            state = "cooling_off"
+        elif any(t["status"] == "released" for t in tiers):
+            state = "released"
+        elif silence_s / 3600 >= self.policy["checkin_interval_hours"]:
+            state = "watch"
+        else:
+            state = "present"
+        return {
+            "state": state, "synthetic": self.synthetic, "now": now,
+            "last_checkin_at": self.last_checkin_at(),
+            "checkin_seq": int(self._get("checkin_seq") or 0),
+            "silence_hours": round(silence_s / 3600, 3),
+            "checkin_interval_hours": self.policy["checkin_interval_hours"],
+            "tiers": tiers,
+            "manifest_root": self.manifest()["root_hash"],
+            "manifest_valid": self.verify_manifest(),
+            "audit_valid": self.verify_audit(),
+        }
+
+    def update_policy(self, policy: dict, now: float | None = None) -> dict:
+        now = self._guarded_now(now if now is not None else time.time())
+        tiers = [Tier.from_dict(t) for t in policy["tiers"]]
+        if not tiers:
+            raise ValueError("at least one tier is required")
+        thresholds = [t.silence_hours + t.cooling_off_hours for t in tiers]
+        if thresholds != sorted(thresholds):
+            raise ValueError("tiers must release in order")
+        if any(t.silence_hours <= 0 or t.cooling_off_hours < 0 for t in tiers):
+            raise ValueError("thresholds must be positive")
+        self._set("policy", json.dumps(policy))
+        for i in range(len(tiers)):
+            self._set_tier(i, "sealed", None, None, None)
+        manifest = self._reseal(now)
+        self._audit(now, "policy_updated", {"root_hash": manifest["root_hash"]})
+        return manifest
+
+
+def simulate(policy: dict | None = None, days=(1, 3, 7, 30),
+             checkin_days: tuple = ()) -> dict:
+    """Run the real state machine on a synthetic clock. Nothing is released
+    anywhere: the machine is in-memory and every event is flagged simulate.
+    `checkin_days` (floats allowed) injects owner check-ins to prove
+    false-alarm cancellation during cooling-off."""
+    t0 = 1_800_000_000.0  # fixed synthetic epoch
+    sv = StillValid(":memory:", policy=policy or default_policy(), synthetic=True)
+    sv._set("last_checkin_at", str(t0))
+    sv._set("last_seen_at", str(t0))
+    sv._reseal(t0)
+    timeline = [{"day": 0, "kind": "last_checkin",
+                 "note": "Owner checks in. The clock starts."}]
+    steps = sorted(set([float(d) for d in range(1, max(days) + 2)]
+                       + [float(c) for c in checkin_days]))
+    for day in steps:
+        now = t0 + day * 86400
+        # Tick first so a tier armed before the owner answers is pending
+        # and therefore visibly cancelled by the check-in.
+        for ev in sv.tick(now, simulate=True):
+            timeline.append({"day": day, **ev})
+        if day in [float(c) for c in checkin_days]:
+            res = sv.checkin(sv.issue_challenge(now), "I am here", now=now)
+            timeline.append({"day": day, "kind": "checkin",
+                             "cancelled_tiers": res.get("cancelled_tiers", []),
+                             "note": "Owner answers. Pending releases cancel."})
+    snapshots = [{"day": day, **simulate_snapshot(policy, day, checkin_days)}
+                 for day in days]
+    return {"timeline": timeline, "snapshots": snapshots,
+            "audit_valid": sv.verify_audit(),
+            "manifest_valid": sv.verify_manifest()}
+
+
+def simulate_snapshot(policy, day, checkin_days=()):
+    t0 = 1_800_000_000.0
+    sv = StillValid(":memory:", policy=policy or default_policy(), synthetic=True)
+    sv._set("last_checkin_at", str(t0))
+    sv._set("last_seen_at", str(t0))
+    sv._reseal(t0)
+    steps = sorted(set([float(d) for d in range(1, int(day) + 1)]
+                       + [float(c) for c in checkin_days if c <= day]))
+    for d in steps:
+        now = t0 + d * 86400
+        sv.tick(now, simulate=True)
+        if d in [float(c) for c in checkin_days]:
+            sv.checkin(sv.issue_challenge(now), "I am here", now=now)
+    st = sv.status(t0 + day * 86400)
+    return {"state": st["state"], "silence_hours": st["silence_hours"],
+            "tiers": [{"name": t["name"], "status": t["status"],
+                       "recipient": t["recipient"]} for t in st["tiers"]]}
