@@ -7,7 +7,7 @@ BIN="${SPRITE_BIN:-$HOME/workspace/goals/menang-fly-io-hack-mas-2026/hidden_file
 ORG="andi-pangeran-maulana"
 TAR="$(mktemp /tmp/still-valid-XXXXXX.tar.gz)"
 tar --exclude='__pycache__' --exclude='*.db' --exclude='docs/qa' -czf "$TAR" \
-  app.py core.py box_client.py tick.py static tests README.md ARCHITECTURE.md
+  app.py core.py box_client.py tick.py static tests README.md ARCHITECTURE.md DESIGN.md
 echo "bundle: $(du -h "$TAR" | cut -f1)"
 
 deploy() {

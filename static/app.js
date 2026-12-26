@@ -1,6 +1,6 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-const fmtDate = (ts) => ts ? new Date(ts * 1000).toLocaleString([], {dateStyle: "medium", timeStyle: "short"}) : "—";
+const fmtDate = (ts) => ts ? new Date(ts * 1000).toLocaleString([], {dateStyle: "medium", timeStyle: "short"}) : "-";
 const fmtHours = (h) => h < 48 ? `${h.toFixed(1)} hours` : `${(h / 24).toFixed(1)} days`;
 const STATE_TEXT = {
   present: ["Still here", "The owner has answered. Nothing is armed."],
@@ -28,23 +28,20 @@ async function loadState() {
   $("silence").textContent = fmtHours(st.silence_hours);
   $("seq").textContent = String(st.checkin_seq);
   $("rootHash").textContent = st.manifest_root.slice(0, 16) + "…";
-  const frac = Math.min(1, st.silence_hours / Math.max(1, st.tiers[0]?.silence_hours || 72));
-  $("ringValue").style.strokeDashoffset = String(553 * (1 - frac * 0.92));
-  $("ringValue").style.stroke = st.state === "cooling_off" || st.state === "released"
-    ? "var(--alarm)" : st.state === "watch" ? "var(--ember)" : "var(--amber)";
+  $("pulseLine").style.stroke = st.state === "present" ? "var(--proven)" : "var(--seal)";
   $("manifestProof").textContent = st.manifest_valid
     ? `chain valid · root ${st.manifest_root.slice(0, 24)}…` : "CHAIN BROKEN";
   $("auditProof").textContent = st.audit_valid ? "audit chain valid" : "AUDIT CHAIN BROKEN";
   $("tiers").innerHTML = st.tiers.map((t) => `
     <article class="tier ${t.status}">
-      <div class="tier-head"><h3>${t.tier_index + 1}. ${t.name}</h3>
+      <span class="tier-num">${t.tier_index + 1}</span><div class="tier-head"><h3>${t.name}</h3>
         <span class="badge ${t.status}">${t.status.replace("_", " ")}</span></div>
       <p>Arms after <strong>${fmtHours(t.silence_hours)}</strong> of silence, then waits
          <strong>${fmtHours(t.cooling_off_hours)}</strong> of cooling-off before release
          to ${t.recipient}.</p>
       ${t.status === "pending" ? `<p>Armed ${fmtDate(t.armed_at)} · releases ${fmtDate(t.release_at)} unless the owner answers.</p>` : ""}
       ${t.status === "released" ? `<p>Released ${fmtDate(t.released_at)}.</p>` : ""}
-      <ul>${t.items.map((i) => `<li>${i.title}${i.body ? ` — ${i.body}` : " · sealed"}</li>`).join("")}</ul>
+      <ul>${t.items.map((i) => `<li>${i.title}${i.body ? `. ${i.body}` : " · sealed"}</li>`).join("")}</ul>
     </article>`).join("");
   $("auditList").innerHTML = (st.audit || []).slice().reverse().map((e) =>
     `<li><span class="mono">${fmtDate(e.at)}</span> · ${e.kind.replaceAll("_", " ")}
@@ -64,9 +61,11 @@ $("checkinForm").addEventListener("submit", async (ev) => {
     if (res.ok) {
       msg.className = "hint success";
       msg.textContent = res.cancelled_tiers.length
-        ? `Welcome back. False alarm cancelled for tier ${res.cancelled_tiers.map((i) => i + 1).join(", ")} — proof ${res.proof.slice(0, 12)}…`
+        ? `Welcome back. False alarm cancelled for tier ${res.cancelled_tiers.map((i) => i + 1).join(", ")}. proof ${res.proof.slice(0, 12)}…`
         : `Presence proven. Check-in #${res.seq}, proof ${res.proof.slice(0, 12)}…`;
       $("phrase").value = "";
+      const seal = $("waxSeal");
+      if (seal) { seal.classList.add("pressed"); setTimeout(() => seal.classList.remove("pressed"), 650); }
     } else {
       msg.className = "hint error"; msg.textContent = res.error || "Check-in refused.";
     }
@@ -91,7 +90,7 @@ async function loadSim(scenario) {
                  checkin: "owner answers", last_checkin: "last check-in"};
   $("simTimeline").innerHTML = simData.timeline.map((e) =>
     `<li><span class="day">DAY ${e.day}</span>${e.tier ? `<strong>${e.tier}</strong> ` : ""}${label[e.kind] || e.kind}
-     ${e.note ? `— ${e.note}` : ""}${e.cancelled_tiers?.length ? ` Cancelled tier ${e.cancelled_tiers.map((i) => i + 1).join(", ")}.` : ""}</li>`).join("");
+     ${e.note ? `- ${e.note}` : ""}${e.cancelled_tiers?.length ? ` Cancelled tier ${e.cancelled_tiers.map((i) => i + 1).join(", ")}.` : ""}</li>`).join("");
   renderSim();
 }
 function renderSim() {
@@ -100,7 +99,7 @@ function renderSim() {
   const s = simData.snapshots.find((x) => x.day === simDay);
   const [word] = STATE_TEXT[s.state] || [s.state];
   $("simView").innerHTML = `<p class="big">Day ${s.day}: ${word}</p>
-    <p class="hint">${fmtHours(s.silence_hours)} of silence. Synthetic rehearsal — nothing leaves this Sprite.</p>
+    <p class="hint">${fmtHours(s.silence_hours)} of silence. Synthetic rehearsal. nothing leaves this Sprite.</p>
     ${s.tiers.map((t) => `<div class="sim-tier"><span>${t.name} → ${t.recipient}</span>
       <span class="badge ${t.status}">${t.status}</span></div>`).join("")}`;
 }
@@ -115,9 +114,14 @@ $("tamperBtn").addEventListener("click", async () => {
     headers: {"Content-Type": "application/json"}, body: "{}"});
   $("tamperMsg").className = "hint " + (res.tampered_manifest_valid ? "error" : "success");
   $("tamperMsg").textContent = res.error || (res.tampered_manifest_valid
-    ? "Tampering went undetected — this should never happen."
+    ? "Tampering went undetected. this should never happen."
     : `Tampered copy rejected by the chain. Real manifest still valid: ${res.real_manifest_valid}.`);
 });
 
 loadState();
 loadSim("silent");
+
+const revealIO = new IntersectionObserver((entries) => {
+  entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); revealIO.unobserve(e.target); } });
+}, {threshold: 0.12});
+document.querySelectorAll(".reveal").forEach((el) => revealIO.observe(el));

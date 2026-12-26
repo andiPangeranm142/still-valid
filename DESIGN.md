@@ -1,0 +1,36 @@
+# Still Valid design direction
+
+Chosen 26 December 2026 after the night-watch UI was rejected as generic.
+
+Three proposals considered:
+1. Porcelain letter (chosen): a sealed letter resting on a quiet porcelain
+   surface. Editorial serif, hairline rules, one seal-red accent, generous
+   whitespace. Calm, presence, trust.
+2. Clinical heartbeat instrument: monitor traces and vital-sign numerals.
+   Rejected, it reads as medical anxiety, the opposite of the product.
+3. Quiet architecture: arch frames and stone. Rejected, too close to recent
+   personal page work.
+
+The design dataset query returned a dark trust-blue liquid-glass system.
+Rejected as the generic pattern this redesign exists to escape. Its minimal
+single-column, large-type, whitespace guidance was kept.
+
+## Tokens
+- Porcelain paper #f6f4ee, raised letter #fffdf8, ink #191a17,
+  soft ink #55534b, hairline #ddd8ca, seal red #b3382a (the only accent),
+  deep green #2e5b4f reserved for proven/success states.
+- Newsreader for display and state words, Instrument Sans for interface
+  text, system monospace only for hashes and measured data.
+- Spacing scale 4/8/16/24/32/48/72. Radii 14 to 18 on letter surfaces,
+  pills only on small controls.
+- Shadows carry offset and soft blur. Borders are hairlines for structure.
+
+## Motion
+Premium archetype: 350 to 600ms, cubic-bezier(0.4, 0, 0.2, 1), no overshoot.
+One signature moment: the seal presses in when presence is proven. A slow
+pulse line breathes as ambient layer. Reduced motion disables both.
+
+## Rules
+No dark panel template, no card grid, no gradient text, no glass, no
+progress ring standing in for content, no emoji icons, no em dash in copy.
+Desktop is a full composition, not a widened phone column.

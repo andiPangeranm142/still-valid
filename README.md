@@ -8,7 +8,10 @@ the thresholds the owner set, the agent escalates in stages and opens sealed
 packets in Box for trusted people — slowly, reversibly, and only after a
 cooling-off window that one check-in can cancel as a false alarm.
 
-Built for Fly.io Hack-mas 2026. Deterministic, no LLM, no paid services,
+Built for Fly.io Hack-mas 2026. Deterministic, no LLM, no paid services.
+The interface is a porcelain letter: editorial serif, hairline rules, one
+seal-red accent, and a wax seal that presses in when presence is proven.
+See DESIGN.md for the direction and what was rejected.
 Python standard library only.
 
 ## The mechanism
