@@ -79,3 +79,15 @@ synthetic stamp, menu backdrop, the menu sheet leading edge, hash
 chips, active day tab, and badges. Blur plus saturation, light
 borders, offset shadows, solid fallback without backdrop-filter.
 Paper remains dominant; contrast unchanged.
+
+## Cool porcelain palette (27 December 2026)
+Warm cream porcelain rejected by Andi ("warna nya itu loh"): the yellowed
+paper read dull and light-brown, not premium. Palette replaced wholesale,
+not tweaked. Cool porcelain #f2f5f8 base, pure white letter #ffffff,
+blue-black ink #101826, slate soft ink #4c5d6e, hairline #d8e0e9, one
+elegant burgundy seal accent #a11f35 (deep #7e1d2e), cool teal proven
+#12705f. Every shadow, light shaft, glass tint, grain, and wash moved
+from warm amber/brown to neutral cool blue-gray; the gold-brown accent
+became slate #5b6b7d. Sealed-letter identity unchanged; the color is now
+clean, cool, and expensive. QA mobile hero/menu + desktop reshot,
+overflow 0, tests 14/14.
