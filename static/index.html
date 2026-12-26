@@ -11,22 +11,49 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<div class="atmosphere" aria-hidden="true">
+  <div class="bg-light"></div>
+  <div class="bg-sealmark"><span>SV</span></div>
+  <svg class="bg-pulse" viewBox="0 0 1440 900" preserveAspectRatio="none" focusable="false">
+    <path d="M-40 640 C240 600 420 690 700 648 S1160 588 1480 636"/>
+    <path d="M-40 690 C260 648 460 736 740 694 S1180 636 1480 684"/>
+    <path d="M-40 742 C280 698 500 784 780 740 S1200 686 1480 732"/>
+    <path class="bg-pulse-beat" d="M-40 596 H520 l26 -34 l34 68 l26 -34 H980 l26 -34 l34 68 l26 -34 H1480"/>
+  </svg>
+  <div class="bg-ruler"></div>
+  <div class="bg-grain"></div>
+  <div class="bg-vignette"></div>
+</div>
 <header class="top">
   <a class="brand" href="#top" aria-label="Still Valid home">
     <span class="brand-seal" aria-hidden="true">S</span>
     <span class="brand-word">Still Valid</span>
   </a>
   <nav class="top-nav" aria-label="Sections">
-    <a href="#presence">Presence</a>
-    <a href="#ladder">Silence</a>
-    <a href="#rehearse">Rehearsal</a>
-    <a href="#proof">Proof</a>
+    <a href="#home" data-nav="home">Home</a>
+    <a href="#ladder" data-nav="ladder">Silence</a>
+    <a href="#rehearse" data-nav="rehearse">Rehearsal</a>
+    <a href="#proof" data-nav="proof">Proof</a>
+    <a href="#audit" data-nav="audit">Audit</a>
   </nav>
   <div class="mode" id="modeBadge">loading</div>
+  <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="menuSheet">
+    <span></span><span></span><span></span>
+  </button>
 </header>
+<div class="menu-backdrop" id="menuBackdrop" hidden></div>
+<nav class="menu-sheet" id="menuSheet" aria-label="Menu" hidden>
+  <p class="menu-label">Still Valid</p>
+  <a href="#home" data-nav="home"><span class="menu-num">01</span>Home<em>presence and check-in</em></a>
+  <a href="#ladder" data-nav="ladder"><span class="menu-num">02</span>Silence Ladder<em>what opens, and when</em></a>
+  <a href="#rehearse" data-nav="rehearse"><span class="menu-num">03</span>Rehearsal<em>practice the quiet days</em></a>
+  <a href="#proof" data-nav="proof"><span class="menu-num">04</span>Proof<em>trust you can verify</em></a>
+  <a href="#audit" data-nav="audit"><span class="menu-num">05</span>Audit<em>the append-only record</em></a>
+  <p class="menu-foot">Sealed in Box. Hash chained.<br>Yours to cancel while you can answer.</p>
+</nav>
 
 <main id="top">
-  <section class="hero">
+  <section class="hero" data-view="home">
     <div class="hero-copy reveal">
       <p class="hero-eyebrow">A personal agent on a Fly.io Sprite</p>
       <h1>The agent that prepares your family for the day <em>you cannot answer.</em></h1>
@@ -47,7 +74,7 @@
     </div>
   </section>
 
-  <section class="presence" id="presence" aria-live="polite">
+  <section class="presence" id="presence" data-view="home" aria-live="polite">
     <div class="presence-head reveal">
       <p class="section-label">Presence</p>
       <div class="state-word" id="stateWord">Reading</div>
@@ -75,7 +102,7 @@
     </div>
   </section>
 
-  <section class="ladder" id="ladder">
+  <section class="ladder" id="ladder" data-view="ladder" hidden>
     <div class="section-head reveal">
       <p class="section-label">The ladder of silence</p>
       <h2>Nothing opens all at once.</h2>
@@ -86,7 +113,7 @@
     <div id="tiers" class="tiers"><p class="empty">Loading tiers.</p></div>
   </section>
 
-  <section class="rehearse" id="rehearse">
+  <section class="rehearse" id="rehearse" data-view="rehearse" hidden>
     <div class="section-head reveal">
       <p class="section-label">Rehearse the future</p>
       <h2>Practice the quiet days.</h2>
@@ -102,7 +129,7 @@
     <ol id="simTimeline" class="timeline"></ol>
   </section>
 
-  <section class="proof" id="proof">
+  <section class="proof" id="proof" data-view="proof" hidden>
     <div class="section-head reveal">
       <p class="section-label">Proof, not promises</p>
       <h2>Trust you can verify.</h2>
@@ -129,6 +156,15 @@
            token never enters either Sprite.</p>
         <p class="mono" id="boxProof">worker seals manifest, Box read-back hash check</p>
       </article>
+    </div>
+  </section>
+
+  <section class="audit-view" id="audit" data-view="audit" hidden>
+    <div class="section-head reveal">
+      <p class="section-label">Audit</p>
+      <h2>History cannot be quietly rewritten.</h2>
+      <p class="section-lede">Every check-in, arming, cancellation, and release is
+        hash-chained to the one before it. Newest first.</p>
     </div>
     <ol id="auditList" class="audit"></ol>
   </section>

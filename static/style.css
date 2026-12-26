@@ -168,3 +168,171 @@ footer p{margin:0 0 8px;max-width:62ch}
   .pulse-line{animation:none;stroke-dashoffset:0}
   .wax-seal{transition:none}
 }
+
+/* ---- Atmosphere: a sealed letter on a desk by a window ----
+   Layers, each with a reason: laid paper fiber (the sheet), window light
+   with mullion shadows (the room), a giant seal watermark (the seal),
+   pulse contours (presence), a time ruler in the margin (the waiting),
+   grain and a warm vignette (the photograph of it). All CSS/SVG, no
+   image assets, text contrast untouched. */
+body{
+  background:
+    radial-gradient(120% 70% at 78% -10%, #fdfaf2 0%, transparent 55%),
+    radial-gradient(90% 60% at 8% 108%, #efe9da 0%, transparent 60%),
+    var(--paper);
+}
+.atmosphere{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+main,footer{position:relative;z-index:1}
+main footer{z-index:auto}
+
+/* Window light: one warm shaft falling diagonally, crossed by the soft
+   shadows of two window mullions. Light, not color. */
+.bg-light{position:absolute;inset:-22% -30%;
+  background:
+    linear-gradient(112deg, transparent 30%, rgb(255 250 236/.85) 44%, rgb(255 246 224/.55) 54%, transparent 68%),
+    linear-gradient(112deg, transparent 56.5%, rgb(120 104 76/.10) 58%, rgb(120 104 76/.10) 59.5%, transparent 61%),
+    linear-gradient(112deg, transparent 70.5%, rgb(120 104 76/.08) 72%, rgb(120 104 76/.08) 73.2%, transparent 74.5%),
+    linear-gradient(202deg, rgb(255 252 244/.5), transparent 46%);
+  mix-blend-mode:soft-light;
+  animation:light-drift 26s var(--ease) infinite alternate}
+@keyframes light-drift{from{transform:translate3d(-1.2%,0,0)}to{transform:translate3d(1.2%,.6%,0)}}
+
+/* Giant seal watermark: the wax seal remembered by the paper itself,
+   pressed huge and faint behind the hero, ring and monogram. */
+.bg-sealmark{position:absolute;top:-14vmin;right:-16vmin;width:72vmin;height:72vmin;
+  border-radius:50%;display:grid;place-items:center;
+  border:1.5px solid rgb(179 56 42/.10);
+  box-shadow:inset 0 0 0 3.5vmin rgb(179 56 42/.028),
+             inset 0 0 0 calc(3.5vmin + 1.5px) rgb(179 56 42/.07);
+  transform:rotate(-9deg)}
+.bg-sealmark span{font-family:var(--serif);font-style:italic;font-weight:500;
+  font-size:30vmin;line-height:1;color:rgb(179 56 42/.055);letter-spacing:.02em;
+  transform:translateY(-.04em)}
+
+/* Pulse contours: presence drawn as topography, three quiet contour
+   lines and one heartbeat trace crossing them, low in the frame so
+   they never fight the text. */
+.bg-pulse{position:absolute;left:0;right:0;bottom:-6%;width:100%;height:62%;
+  opacity:.55}
+.bg-pulse path{fill:none;stroke:rgb(25 26 23/.07);stroke-width:1.2}
+.bg-pulse .bg-pulse-beat{stroke:rgb(179 56 42/.13);stroke-width:1.4;
+  stroke-linejoin:round;stroke-linecap:round}
+
+/* Time ruler: calendar ticks down the left margin, desktop only.
+   The waiting, measured at the edge of the page. */
+.bg-ruler{display:none;position:absolute;top:0;bottom:0;left:26px;width:14px;
+  border-left:1px solid rgb(25 26 23/.10);
+  background:
+    repeating-linear-gradient(180deg, rgb(25 26 23/.16) 0 1px, transparent 1px 28px) left top/7px 100% no-repeat,
+    repeating-linear-gradient(180deg, rgb(25 26 23/.22) 0 1px, transparent 1px 140px) left top/14px 100% no-repeat;
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 12%,#000 88%,transparent);
+          mask-image:linear-gradient(180deg,transparent,#000 12%,#000 88%,transparent)}
+@media(min-width:1100px){.bg-ruler{display:block}}
+
+/* Paper fiber grain: real turbulence, multiplied into the sheet. */
+.bg-grain{position:absolute;inset:0;opacity:.5;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.35 0 0 0 0 0.30 0 0 0 0 0.22 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* Warm vignette: the corners of the desk fall away, center stays clean. */
+.bg-vignette{position:absolute;inset:0;
+  background:radial-gradient(115% 90% at 50% 42%, transparent 58%, rgb(94 78 52/.10) 88%, rgb(74 60 40/.16) 100%)}
+
+/* Laid paper: faint chain lines in the sheet itself, under everything. */
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:repeating-linear-gradient(180deg, transparent 0 27px, rgb(25 26 23/.022) 27px 28px)}
+
+/* Depth: the letter casts a real desk shadow now, long and warm. */
+.letter{box-shadow:
+  0 1px 2px rgb(74 60 40/.10),
+  0 12px 24px -10px rgb(74 60 40/.20),
+  0 42px 72px -32px rgb(74 60 40/.34),
+  18px 30px 60px -40px rgb(143 43 32/.18)}
+.sim-view{box-shadow:
+  0 1px 2px rgb(74 60 40/.08),
+  0 20px 40px -24px rgb(74 60 40/.30)}
+
+/* Sections breathe with alternating warm washes, barely there. */
+section{position:relative}
+.presence::before,.rehearse::before{content:"";position:absolute;inset:0;
+  z-index:-1;pointer-events:none;
+  background:radial-gradient(80% 90% at 88% 0%, rgb(255 248 230/.65), transparent 60%)}
+.ladder::before,.proof::before{content:"";position:absolute;inset:0;
+  z-index:-1;pointer-events:none;
+  background:radial-gradient(80% 90% at 6% 0%, rgb(243 236 220/.7), transparent 62%)}
+
+/* Scroll parallax, feather-light, only where the browser supports it:
+   the sealmark and light sink slower than the page. */
+@supports (animation-timeline: scroll()){
+  .bg-sealmark{animation:seal-sink linear both;animation-timeline:scroll(root)}
+  .bg-pulse{animation:pulse-rise linear both;animation-timeline:scroll(root)}
+  @keyframes seal-sink{from{transform:rotate(-9deg) translateY(0)}to{transform:rotate(-6deg) translateY(16vh)}}
+  @keyframes pulse-rise{from{transform:translateY(4vh)}to{transform:translateY(-3vh)}}
+}
+@media(prefers-reduced-motion:reduce){
+  .bg-light{animation:none}
+  .bg-sealmark,.bg-pulse{animation:none}
+}
+
+/* ---- Menu and views: the first page stays short ----
+   Home is hero, seal, and check-in. Silence, Rehearsal, Proof, and
+   Audit are their own views behind a real menu: hamburger sheet on
+   mobile, quiet top navigation on desktop. */
+[hidden]{display:none!important}
+section[data-view]{border-bottom:0}
+.hero{padding-bottom:clamp(40px,6vw,72px)}
+.presence{padding-top:clamp(40px,6vw,72px)}
+.view-enter{animation:view-in .55s var(--ease) both}
+@keyframes view-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.top-nav a.active{color:var(--ink);border-color:var(--seal)}
+.menu-btn{display:grid;place-content:center;gap:5px;width:44px;height:44px;
+  margin-left:4px;border:1px solid var(--hair);border-radius:50%;
+  background:var(--letter);box-shadow:0 4px 14px -6px rgb(74 60 40/.35);
+  transition:transform .3s var(--ease),background .3s var(--ease)}
+.menu-btn span{display:block;width:18px;height:2px;border-radius:2px;background:var(--ink);
+  transition:transform .4s var(--ease),opacity .3s var(--ease)}
+.menu-btn.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.menu-btn.open span:nth-child(2){opacity:0}
+.menu-btn.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.menu-btn:active{transform:scale(.94)}
+@media(min-width:760px){.menu-btn{display:none}}
+.menu-backdrop{position:fixed;inset:0;z-index:30;background:rgb(38 32 22/.38);
+  backdrop-filter:blur(3px);opacity:0;transition:opacity .4s var(--ease)}
+.menu-backdrop.show{opacity:1}
+.menu-sheet{position:fixed;z-index:40;top:0;right:0;bottom:0;width:min(88vw,380px);
+  padding:96px 34px 40px;overflow-y:auto;overscroll-behavior:contain;
+  background:
+    radial-gradient(120% 60% at 90% 0%, #fdfaf2, transparent 60%),
+    var(--letter);
+  border-left:1px solid var(--hair);
+  box-shadow:-32px 0 64px -32px rgb(74 60 40/.45);
+  transform:translateX(102%);transition:transform .55s var(--ease)}
+.menu-sheet.show{transform:none}
+.menu-label{margin:0 0 26px;font-size:12.5px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--seal)}
+.menu-sheet a{display:grid;grid-template-columns:44px 1fr;align-items:baseline;
+  column-gap:14px;padding:20px 2px;text-decoration:none;color:var(--ink);
+  font-family:var(--serif);font-size:30px;font-weight:500;line-height:1.1;
+  border-top:1px solid var(--hair);
+  opacity:0;transform:translateY(12px);
+  transition:opacity .5s var(--ease),transform .5s var(--ease),color .3s var(--ease)}
+.menu-sheet.show a{opacity:1;transform:none}
+.menu-sheet.show a:nth-of-type(1){transition-delay:.06s}
+.menu-sheet.show a:nth-of-type(2){transition-delay:.12s}
+.menu-sheet.show a:nth-of-type(3){transition-delay:.18s}
+.menu-sheet.show a:nth-of-type(4){transition-delay:.24s}
+.menu-sheet.show a:nth-of-type(5){transition-delay:.30s}
+.menu-sheet a .menu-num{font-style:italic;font-size:17px;color:var(--seal)}
+.menu-sheet a em{grid-column:2;font-family:var(--sans);font-style:normal;
+  font-size:14px;color:var(--soft);margin-top:5px}
+.menu-sheet a.active{color:var(--seal-deep)}
+.menu-sheet a.active .menu-num{color:var(--seal-deep)}
+.menu-sheet a:active{color:var(--seal-deep)}
+.menu-foot{margin:34px 0 0;padding-top:22px;border-top:1px solid var(--hair);
+  font-family:var(--serif);font-style:italic;font-size:17px;color:var(--soft);line-height:1.5}
+body.menu-open{overflow:hidden}
+@media(prefers-reduced-motion:reduce){
+  .view-enter{animation:none}
+  .menu-sheet,.menu-backdrop,.menu-sheet a,.menu-btn span{transition:none}
+  .menu-sheet a{opacity:1;transform:none}
+}
+@media(max-width:560px){.mode{display:none}.menu-btn{margin-left:auto}}

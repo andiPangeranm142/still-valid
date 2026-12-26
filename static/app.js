@@ -125,3 +125,44 @@ const revealIO = new IntersectionObserver((entries) => {
   entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); revealIO.unobserve(e.target); } });
 }, {threshold: 0.12});
 document.querySelectorAll(".reveal").forEach((el) => revealIO.observe(el));
+
+/* Menu and views. Home stays short; the rest live behind the menu. */
+const VIEWS = ["home", "ladder", "rehearse", "proof", "audit"];
+const menuBtn = $("menuBtn"), menuSheet = $("menuSheet"), menuBackdrop = $("menuBackdrop");
+function showView(name) {
+  if (!VIEWS.includes(name)) name = "home";
+  document.querySelectorAll("section[data-view]").forEach((s) => {
+    const on = s.dataset.view === name;
+    s.hidden = !on;
+    if (on) { s.classList.remove("view-enter"); void s.offsetWidth; s.classList.add("view-enter");
+      s.querySelectorAll(".reveal").forEach((el) => el.classList.add("in")); }
+  });
+  document.querySelectorAll("[data-nav]").forEach((a) => {
+    const on = a.dataset.nav === name;
+    a.classList.toggle("active", on);
+    if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  window.scrollTo({top: 0, behavior: "instant"});
+}
+function setMenu(open) {
+  if (open) { menuSheet.hidden = false; menuBackdrop.hidden = false;
+    requestAnimationFrame(() => { menuSheet.classList.add("show"); menuBackdrop.classList.add("show"); }); }
+  else { menuSheet.classList.remove("show"); menuBackdrop.classList.remove("show");
+    setTimeout(() => { menuSheet.hidden = true; menuBackdrop.hidden = true; }, 560); }
+  menuBtn.classList.toggle("open", open);
+  menuBtn.setAttribute("aria-expanded", String(open));
+  menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  document.body.classList.toggle("menu-open", open);
+}
+menuBtn.addEventListener("click", () => setMenu(menuSheet.hidden));
+menuBackdrop.addEventListener("click", () => setMenu(false));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menuSheet.hidden) setMenu(false); });
+menuSheet.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
+function route() {
+  const h = location.hash.replace("#", "");
+  if (h === "presence" || h === "top" || h === "") { showView("home");
+    if (h === "presence") $("presence").scrollIntoView({behavior: "smooth"}); return; }
+  showView(h);
+}
+window.addEventListener("hashchange", route);
+route();

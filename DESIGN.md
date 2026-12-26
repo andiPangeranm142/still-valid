@@ -34,3 +34,19 @@ pulse line breathes as ambient layer. Reduced motion disables both.
 No dark panel template, no card grid, no gradient text, no glass, no
 progress ring standing in for content, no emoji icons, no em dash in copy.
 Desktop is a full composition, not a widened phone column.
+
+## Atmosphere and menu (27 December 2026)
+Flat porcelain rejected by Andi as plain. The background is now a layered
+scene, every layer tied to the subject: laid-paper chain lines and fiber
+grain (the sheet), a warm window-light shaft crossed by mullion shadows
+(the room), a giant faint seal watermark (the seal remembered by the
+paper), pulse contours with one heartbeat trace low in the frame
+(presence), a calendar time ruler in the desktop margin (the waiting),
+alternating warm section washes, and a soft vignette. Scroll parallax is
+feather-light via CSS scroll-driven animation where supported. All
+CSS/SVG, no image assets, contrast untouched, reduced motion honored.
+
+Navigation: home stays short (hero, seal, check-in). Silence Ladder,
+Rehearsal, Proof, and Audit are separate hash-routed views behind a real
+menu, a premium paper sheet with numbered serif entries on mobile and
+quiet top navigation on desktop, active state always visible.
