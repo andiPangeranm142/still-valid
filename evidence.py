@@ -167,7 +167,8 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
         if entry is not None:
             raw = download(entry["id"])
             files[f"tier{i}"] = (entry["name"], raw)
-            blob = (json.loads(raw).get("packet") or {})
+            envelope = json.loads(raw)
+            blob = (envelope.get("packet") or {})
             ciphertext = blob.get("ciphertext") or ""
             try:
                 ciphertext_bytes = len(base64.b64decode(ciphertext))
@@ -187,6 +188,12 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
                 "box_modified_at": entry.get("modified_at"),
                 "encryption": blob.get("alg"),
                 "blob_version": blob.get("v"),
+                "packet_instance_id": envelope.get("packet_instance_id"),
+                "aad_binding": ("tier and packet instance, bound as "
+                                "AEAD associated data"
+                                if envelope.get("packet_instance_id")
+                                else "tier only (sealed before "
+                                     "instance binding)"),
                 "nonce": blob.get("nonce"),
                 "ciphertext_bytes": ciphertext_bytes,
                 "ciphertext_preview": ciphertext[:96] + "..."

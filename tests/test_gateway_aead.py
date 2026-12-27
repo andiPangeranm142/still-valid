@@ -7,7 +7,8 @@ import unittest
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from core import encrypt_packet, decrypt_packet, packet_aad
+from core import (encrypt_packet, decrypt_packet, packet_aad,
+                  new_packet_instance_id)
 
 
 class TestAead(unittest.TestCase):
@@ -22,6 +23,18 @@ class TestAead(unittest.TestCase):
         self.assertEqual(decrypt_packet(key, a, packet_aad(0)), b"body")
         with self.assertRaises(ValueError):
             decrypt_packet(key, a, packet_aad(1))
+        # AAD is unique per packet instance, not only per tier: the
+        # same tier under another instance identity must not open,
+        # and neither must the tier-only legacy AAD.
+        inst_a, inst_b = new_packet_instance_id(), new_packet_instance_id()
+        self.assertNotEqual(inst_a, inst_b)
+        sealed = encrypt_packet(key, b"body", packet_aad(0, inst_a))
+        self.assertEqual(
+            decrypt_packet(key, sealed, packet_aad(0, inst_a)), b"body")
+        for wrong in (packet_aad(0, inst_b), packet_aad(1, inst_a),
+                      packet_aad(0)):
+            with self.assertRaises(ValueError):
+                decrypt_packet(key, sealed, wrong)
 
     def test_legacy_v1_still_decrypts(self):
         key = bytes(range(32))

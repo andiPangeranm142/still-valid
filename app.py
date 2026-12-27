@@ -18,7 +18,7 @@ from pathlib import Path
 
 from core import (StillValid, simulate, encrypt_packet, decrypt_packet,
                   phrase_hash, rehearsal_retrieve, packet_aad, canonical,
-                  sha256_hex, iso_utc)
+                  sha256_hex, iso_utc, new_packet_instance_id)
 
 MODE = os.environ.get("STILL_VALID_MODE", "demo")
 DB = os.environ.get("STILL_VALID_DB", "/home/sprite/still-valid.db")
@@ -94,10 +94,17 @@ def box_seal() -> dict:
             {"tier_index": i, "tier": tier.name, "recipient": tier.recipient,
              "synthetic": True, "items": tier.contents},
             sort_keys=True).encode()
-        blob = encrypt_packet(key, plaintext, packet_aad(i))
+        # Fresh instance identity per seal, bound into the AEAD
+        # associated data with the tier. Public in the envelope; a
+        # ciphertext moved to another instance or tier will not open.
+        instance_id = new_packet_instance_id()
+        blob = encrypt_packet(key, plaintext, packet_aad(i, instance_id))
         payload = json.dumps(
             {"product": "Still Valid", "synthetic": True, "tier_index": i,
              "tier": tier.name, "recipient": tier.recipient,
+             "packet_instance_id": instance_id,
+             "aad": "tier and packet instance, bound as AEAD "
+                    "associated data",
              "note": "Encrypted sealed packet. Ciphertext only; the key stays on the private worker.",
              "packet": blob, "timezone": "UTC"},
             indent=2, sort_keys=True).encode()
@@ -109,11 +116,12 @@ def box_seal() -> dict:
             return {"ok": False, "error": f"Box read-back hash mismatch for tier {i}"}
         # Prove the ciphertext in Box decrypts to the sealed contents.
         opened = json.loads(decrypt_packet(
-            key, json.loads(back)["packet"], packet_aad(i)))
+            key, json.loads(back)["packet"], packet_aad(i, instance_id)))
         if opened["items"] != tier.contents:
             return {"ok": False, "error": f"Box packet decrypt mismatch for tier {i}"}
         packet_files.append({"tier_index": i, "file_name": name,
                              "file_id": file_id, "uploaded": uploaded,
+                             "packet_instance_id": instance_id,
                              "sha256": digest, "readback_verified": True,
                              "decrypt_verified": True})
     payload = json.dumps({
@@ -183,9 +191,16 @@ def box_retrieve(tier_index: int, recipient_code: str) -> dict:
         return {"ok": False, "error": "sealed packet not found in Box"}
     entry = sorted(candidates, key=lambda e: (e.get("modified_at") or e.get("created_at") or "", e["name"]))[-1]
     raw = box.download(entry["id"])
-    blob = json.loads(raw)["packet"]
+    envelope = json.loads(raw)
+    blob = envelope["packet"]
+    # Instance-bound AAD: the envelope names the instance the
+    # ciphertext was sealed for. A swapped ciphertext or a relabeled
+    # instance fails authentication. Envelopes sealed before instance
+    # binding carry no id and open with the tier-only legacy AAD.
+    instance_id = envelope.get("packet_instance_id")
     try:
-        opened = json.loads(decrypt_packet(key, blob, packet_aad(tier_index)))
+        opened = json.loads(decrypt_packet(
+            key, blob, packet_aad(tier_index, instance_id)))
     except ValueError as e:
         return {"ok": False, "error": str(e)}
     SV.record_event("packet_retrieved",
@@ -193,7 +208,8 @@ def box_retrieve(tier_index: int, recipient_code: str) -> dict:
                      "box_file_id": entry["id"],
                      "file_sha256": hashlib.sha256(raw).hexdigest()})
     return {"ok": True, "tier_index": tier_index, "file_name": entry["name"],
-            "file_id": entry["id"], "packet": opened,
+            "file_id": entry["id"], "packet_instance_id": instance_id,
+            "packet": opened,
             "file_sha256": hashlib.sha256(raw).hexdigest(),
             "item_hashes": [sha256_hex(canonical(
                 {"tier": tier_index, "title": item["title"],

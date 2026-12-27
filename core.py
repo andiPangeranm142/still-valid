@@ -94,8 +94,32 @@ def decrypt_packet(key: bytes, blob: dict, aad: bytes) -> bytes:
     return bytes(a ^ b for a, b in zip(ciphertext, stream))
 
 
-def packet_aad(tier_index: int) -> bytes:
-    return f"still-valid:tier:{tier_index}:packet:sealed-packet-tier{tier_index}".encode()
+def new_packet_instance_id() -> str:
+    """Unique identity for one sealed packet instance (128-bit).
+
+    Generated fresh at every seal and stored in the public packet
+    envelope in Box. It is not a secret: its job is to be bound into
+    the AEAD associated data, so a ciphertext sealed for one instance
+    cannot be presented as another instance of the same tier."""
+    return "pkt-" + secrets.token_hex(16)
+
+
+def packet_aad(tier_index: int, instance_id: str | None = None) -> bytes:
+    """AEAD associated data binding tier and packet instance.
+
+    New seals always pass a fresh instance_id, so the AAD is unique
+    per packet instance, not only per tier: swapping a ciphertext
+    into another instance's envelope, or relabeling its tier, fails
+    authentication. The instance-free form exists only to open
+    packets sealed before instance binding; nothing new is sealed
+    with it."""
+    if instance_id is None:
+        return (f"still-valid:tier:{tier_index}"
+                f":packet:sealed-packet-tier{tier_index}").encode()
+    if not instance_id or any(c in instance_id for c in ": \t\r\n"):
+        raise ValueError("packet instance id is malformed")
+    return (f"still-valid:tier:{tier_index}"
+            f":packet-instance:{instance_id}").encode()
 
 
 def canonical(obj) -> bytes:
@@ -703,10 +727,13 @@ def rehearsal_retrieve(policy: dict | None, tier_index: int,
         {"tier_index": tier_index, "tier": tier.name,
          "recipient": tier.recipient, "synthetic": True,
          "items": tier.contents}, sort_keys=True).encode()
-    blob = encrypt_packet(_REHEARSAL_KEY, plaintext, packet_aad(tier_index))
+    instance_id = new_packet_instance_id()
+    blob = encrypt_packet(_REHEARSAL_KEY, plaintext,
+                          packet_aad(tier_index, instance_id))
     opened = json.loads(decrypt_packet(
-        _REHEARSAL_KEY, blob, packet_aad(tier_index)))
+        _REHEARSAL_KEY, blob, packet_aad(tier_index, instance_id)))
     return {**base, "ok": True, "packet": opened,
+            "packet_instance_id": instance_id,
             "ciphertext_sha256": sha256_hex(
                 base64.b64decode(blob["ciphertext"])),
             "note": "Decrypted here, in the rehearsal. On the private "

@@ -41,6 +41,18 @@ def load(rel: str) -> dict:
 
 
 def main() -> int:
+    # Packaging guard: this script verifies a public clone, not a
+    # lone downloaded copy. Say so plainly instead of crashing.
+    for rel in ("core.py", "attestation.py", "requirements.lock",
+                "docs/evidence/ANCHOR.json",
+                "docs/evidence/EVIDENCE_BUNDLE.json",
+                "docs/evidence/RELEASE_ATTESTATION.json"):
+        if not os.path.exists(os.path.join(ROOT, rel)):
+            print("FAIL packaging: " + rel + " not found. Run from "
+                  "a public clone: git clone "
+                  "https://github.com/andiPangeranm142/still-valid "
+                  "then python3 docs/evidence/verify_evidence.py")
+            return 1
     anchor = load("docs/evidence/ANCHOR.json")
     bundle = load("docs/evidence/EVIDENCE_BUNDLE.json")
     check("bundle manifest root matches anchor",
@@ -75,12 +87,21 @@ def main() -> int:
 
     import core
     key = bytes(range(32))
-    aad = core.packet_aad(0)
+    instance = core.new_packet_instance_id()
+    aad = core.packet_aad(0, instance)
     blob = core.encrypt_packet(key, b"verify me", aad)
     check("new seal is v2 ChaCha20-Poly1305",
           blob["v"] == 2 and blob["alg"] == "ChaCha20-Poly1305")
-    check("v2 packet opens", core.decrypt_packet(key, blob, aad)
-          == b"verify me")
+    cross_instance_refused = False
+    try:
+        core.decrypt_packet(
+            key, blob,
+            core.packet_aad(0, core.new_packet_instance_id()))
+    except ValueError:
+        cross_instance_refused = True
+    check("v2 packet opens only for its tier and instance",
+          core.decrypt_packet(key, blob, aad) == b"verify me"
+          and cross_instance_refused)
     for label, bad in [("v2 relabeled v1", dict(blob, v=1)),
                        ("unknown version", dict(blob, v=3))]:
         try:

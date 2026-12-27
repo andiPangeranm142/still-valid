@@ -16,10 +16,14 @@ no longer seals anything. Evidence: `core.py`, verifier checks
 "new seal is v2 ChaCha20-Poly1305" and "v2 packet opens".
 
 ## 2. Associated data
-Finding: tier and packet identity are bound as AEAD associated data, so
-a ciphertext moved to another tier or packet fails authentication.
-Status: remediated and covered by tier-isolation tests in the 42-test
-suite.
+Finding: tier and a fresh per-instance packet identity are bound as
+AEAD associated data. The instance identity is generated at every
+seal and stored in the public packet envelope, so a ciphertext moved
+to another tier, or presented as another instance of the same tier,
+fails authentication.
+Status: remediated, resealed in Box, and covered by tier- and
+instance-isolation tests in the 42-test suite and the verifier check
+"v2 packet opens only for its tier and instance".
 
 ## 3. Legacy v1 blobs
 Finding: v1 is a decrypt-only legacy reader for packets sealed before

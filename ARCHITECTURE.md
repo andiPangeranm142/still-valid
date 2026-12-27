@@ -58,8 +58,9 @@
 - The Box token never enters a Sprite; the gateway attaches it.
 - Packet bodies are encrypted on the worker before upload
   (ChaCha20-Poly1305 AEAD from the maintained `cryptography` package,
-  fresh 96-bit random nonce, tier and packet identity as associated
-  data), so Box
+  fresh 96-bit random nonce, tier and a fresh per-instance packet
+  identity as associated data, so a ciphertext cannot be replayed as
+  another tier or another instance of the same tier), so Box
   custody is ciphertext plus the hash-chained manifest, never plaintext.
   The 256-bit packet key lives only in the worker environment. Bodies are
   never served before their tier releases. After release, retrieval needs

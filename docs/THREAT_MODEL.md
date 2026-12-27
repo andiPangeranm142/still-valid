@@ -86,10 +86,13 @@ Decryption happens on the worker, after release, with the packet key.
 
 Packets are encrypted on the worker with ChaCha20-Poly1305 AEAD from
 the maintained `cryptography` package: a fresh 96-bit random nonce per
-packet, tier and packet identity as associated data. A fresh nonce per
-packet means the same plaintext never produces the same ciphertext, and
-a packet cannot be replayed as a different tier. Tamper, wrong-key, and
-wrong-tier cases are tested. Packets sealed before this migration used
+packet, tier and a fresh per-instance packet identity as associated
+data. The instance identity is generated at every seal and stored in
+the public packet envelope in Box; it is not a secret. A fresh nonce
+per packet means the same plaintext never produces the same
+ciphertext, and a packet cannot be replayed as a different tier or as
+another instance of the same tier. Tamper, wrong-key, wrong-tier, and
+cross-instance cases are tested. Packets sealed before this migration used
 a stdlib construction and still decrypt; new seals are always AEAD.
 
 Honest limit: a vetted algorithm is not a security review of this
