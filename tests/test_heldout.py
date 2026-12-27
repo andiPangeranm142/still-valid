@@ -43,12 +43,12 @@ class TestHeldOut(unittest.TestCase):
                 now += rng.choice([1, 5, 13, 30, 100]) * H
                 action = rng.random()
                 if action < 0.25:  # owner answers
-                    res = sv.checkin(sv.issue_challenge(now), "I am here", now=now)
+                    res = sv.checkin(sv.issue_challenge(now), "", now=now)
                     if res["ok"]:
                         last_checkin = now
                 elif action < 0.35:  # replay / forgery attempts
-                    sv.checkin("deadbeef" * 4, "I am here", now=now)
-                    sv.checkin(sv.issue_challenge(now), "I am here",
+                    sv.checkin("deadbeef" * 4, "", now=now)
+                    sv.checkin(sv.issue_challenge(now), "",
                                now=now, client_at=now + 99999)
                 events = sv.tick(now)
                 silence_h = (now - last_checkin) / H
@@ -78,7 +78,7 @@ class TestHeldOut(unittest.TestCase):
         sv._set("last_checkin_at", str(T0)); sv._set("last_seen_at", str(T0))
         sv._reseal(T0)
         sv.tick(T0 + 50 * H)  # pending
-        res = sv.checkin(sv.issue_challenge(T0 + 72 * H), "I am here",
+        res = sv.checkin(sv.issue_challenge(T0 + 72 * H), "",
                          now=T0 + 72 * H)
         self.assertEqual(res["cancelled_tiers"], [0])
         events = sv.tick(T0 + 72 * H)

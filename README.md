@@ -17,7 +17,12 @@ Python standard library only.
 ## The mechanism
 
 1. **Check-in.** Presence is proven with a one-time challenge nonce plus a
-   phrase. Replays are refused; a client clock ahead of the server is refused.
+   private phrase. The phrase is never shown in code, UI, or the public demo:
+   the private worker holds only its SHA-256 hash (`STILL_VALID_PHRASE_SHA256`
+   environment variable) and refuses check-ins until it is configured. The
+   public demo records labeled synthetic proof with no phrase at all, so a
+   judge can rehearse the flow without learning anything that unlocks the
+   worker. Replays are refused; a client clock ahead of the server is refused.
 2. **Silence ladder.** Each tier arms when silence passes its threshold
    (default: 3 days, 7 days, 30 days), then waits out a cooling-off window
    (24h, 48h, 72h). Release requires threshold **and** cooling-off, with no
@@ -46,17 +51,24 @@ Python standard library only.
 ## Run it
 
 ```bash
-python3 -m unittest discover -s tests   # 14 tests, incl. held-out adversarial
+python3 -m unittest discover -s tests   # 17 tests, incl. held-out adversarial
 STILL_VALID_MODE=demo STILL_VALID_DB=/tmp/sv.db PORT=8080 python3 app.py
 ./deploy.sh                              # both Sprites + automation + URLs
 ```
 
 ## Proof
 
-- 14/14 tests pass locally and on both Sprites, including 300 randomized
+- 17/17 tests pass locally and on both Sprites, including 300 randomized
   held-out scenarios with **0 false releases**, tamper detection, replay
   refusal, and clock-rollback handling.
 - The simulation in the UI runs the real state machine on a synthetic clock
   (day 1 / 3 / 7 / 30, plus an owner-returns-during-cooling-off scenario).
 - In this build every person and packet is synthetic and labeled. No real
   trusted person is contacted.
+
+All timestamps are UTC and say so: API, audit, manifest, and simulation
+payloads carry ISO 8601 `*_iso` fields ending in `Z` plus `"timezone": "UTC"`,
+and the UI renders every date with an explicit `UTC` suffix. The rehearsal
+"Owner returns on day 3.5" opens on the day 3.5 snapshot, which shows the
+armed tier, the cooling-off time remaining, the cancelling check-in proof,
+and that the packet never opened.

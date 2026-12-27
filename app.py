@@ -23,7 +23,8 @@ DB = os.environ.get("STILL_VALID_DB", "/home/sprite/still-valid.db")
 PORT = int(os.environ.get("PORT", "8080"))
 STATIC = Path(__file__).parent / "static"
 LOCK = threading.Lock()
-SV = StillValid(DB, synthetic=(MODE == "demo"))
+SV = StillValid(DB, synthetic=(MODE == "demo"),
+                presence_phrase_hash=os.environ.get("STILL_VALID_PHRASE_SHA256") or None)
 
 
 def box_seal() -> dict:
@@ -52,6 +53,7 @@ def box_seal() -> dict:
         "product": "Still Valid", "synthetic": True,
         "note": "Synthetic sealed-packet manifest. Contents stay sealed until a tier releases.",
         "manifest": manifest,
+        "timezone": "UTC",
         "audit_valid": SV.verify_audit(),
         "sealed_from": "still-valid-worker",
     }, indent=2, sort_keys=True).encode()
@@ -107,6 +109,7 @@ class Handler(BaseHTTPRequestHandler):
                     SV.tick()
                     st = SV.status()
                     st["mode"] = MODE
+                    st["checkin_requires_phrase"] = MODE != "demo"
                     st["audit"] = SV.audit_log()[-12:]
                     return self._json(200, st)
                 if path == "/api/challenge":

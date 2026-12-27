@@ -794,3 +794,14 @@ footer::before{content:"";position:absolute;top:0;left:0;width:64px;height:2px;
   .audit li .mono:last-child,.day-btn.active,.badge{background:var(--letter)}
   .menu-backdrop{background:rgb(30 45 64/.52)}
 }
+
+/* Mobile QA: keep the header (and its close control) above the menu sheet. */
+.top{z-index:50}
+.brand{min-height:44px}
+
+/* Day 3.5 return moment: the false-alarm cancellation, impossible to miss. */
+.return-moment{margin:18px 0;padding:20px;border:1px solid var(--hairline);border-left:3px solid var(--proven);border-radius:14px;background:linear-gradient(160deg,rgb(255 255 255/.92),rgb(242 245 248/.72));box-shadow:0 18px 40px rgb(16 24 38/.10);backdrop-filter:blur(14px) saturate(1.2)}
+.return-moment .moment-kicker{margin:0 0 6px;font-size:.78rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--proven)}
+.return-moment h3{margin:0 0 12px;font-family:Newsreader,Georgia,serif;font-size:1.55rem;font-weight:500;color:var(--ink)}
+.return-moment ol{margin:0;padding-left:1.2rem;display:grid;gap:8px;color:var(--soft)}
+.return-moment strong{color:var(--ink)}

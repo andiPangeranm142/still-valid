@@ -95,12 +95,12 @@
         <div><dt>Sealed root hash</dt><dd class="mono" id="rootHash">·</dd></div>
       </dl>
       <form id="checkinForm">
-        <label for="phrase">Prove presence. Type the phrase.</label>
+        <label for="phrase" id="phraseLabel" hidden>Prove presence. Type your private phrase.</label>
         <div class="checkin-row">
-          <input id="phrase" name="phrase" autocomplete="off" placeholder="I am here" required>
-          <button type="submit" id="checkinBtn">I am here</button>
+          <input id="phrase" name="phrase" type="password" autocomplete="off" hidden>
+          <button type="submit" id="checkinBtn">Prove presence</button>
         </div>
-        <p class="hint" id="checkinMsg">Each check-in burns a one-time challenge. Replays are refused.</p>
+        <p class="hint" id="checkinMsg">Public demo records labeled synthetic proof only. The real presence phrase is never shown here; it lives only on the private worker. Each check-in burns a one-time challenge. Replays are refused.</p>
       </form>
     </div>
   </section>

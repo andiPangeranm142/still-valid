@@ -5,7 +5,7 @@ and labeled on screen.
 
 1. **0:00 Hook.** "This is Still Valid. The agent that prepares your family
    for the day you cannot answer." Show the presence ring: *Still here.*
-2. **0:10 Check-in.** Type `I am here`, submit. "Presence is proven with a
+2. **0:10 Check-in.** Tap Prove presence (synthetic). No phrase is shown or needed on the public demo. "Presence is proven with a
    one-time challenge. Replays are refused." Proof hash appears.
 3. **0:25 The ladder.** Scroll to the three tiers. "Three days of silence
    arms a first call. Seven days, a sealed packet. Thirty days, the full

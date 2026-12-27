@@ -1,6 +1,6 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-const fmtDate = (ts) => ts ? new Date(ts * 1000).toLocaleString([], {dateStyle: "medium", timeStyle: "short"}) : "-";
+const fmtDate = (ts) => ts ? new Date(ts * 1000).toLocaleString("en-GB", {dateStyle: "medium", timeStyle: "short", timeZone: "UTC"}) + " UTC" : "-";
 const fmtHours = (h) => h < 48 ? `${h.toFixed(1)} hours` : `${(h / 24).toFixed(1)} days`;
 const STATE_TEXT = {
   present: ["Still here", "The owner has answered. Nothing is armed."],
@@ -21,6 +21,11 @@ async function loadState() {
   if (st.error) { $("stateWord").textContent = "Unreachable"; $("stateSub").textContent = st.error; return; }
   $("modeBadge").textContent = st.mode === "demo" ? "public demo · synthetic" : "private worker";
   $("syntheticNote").hidden = st.mode !== "demo";
+  const needsPhrase = st.checkin_requires_phrase === true;
+  $("phrase").hidden = !needsPhrase;
+  $("phrase").required = needsPhrase;
+  $("phraseLabel").hidden = !needsPhrase;
+  $("checkinBtn").textContent = needsPhrase ? "Prove presence" : "Prove presence (synthetic)";
   const [word, sub] = STATE_TEXT[st.state] || [st.state, ""];
   $("stateWord").textContent = word;
   $("stateSub").textContent = sub;
@@ -56,7 +61,7 @@ $("checkinForm").addEventListener("submit", async (ev) => {
     const { nonce } = await api("/api/challenge");
     const res = await api("/api/checkin", {
       method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({nonce, phrase: $("phrase").value, client_at: Date.now() / 1000}),
+      body: JSON.stringify({nonce, phrase: $("phrase").hidden ? "" : $("phrase").value, client_at: Date.now() / 1000}),
     });
     if (res.ok) {
       msg.className = "hint success";
@@ -76,10 +81,11 @@ $("checkinForm").addEventListener("submit", async (ev) => {
 
 let simData = null, simDay = 7;
 async function loadSim(scenario) {
+  if (scenario === "returns") simDay = 3.5;
   $("simView").innerHTML = '<p class="empty">Running the real state machine on a synthetic clock…</p>';
   simData = await api("/api/simulate", {
     method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({days: [1, 3, 7, 30],
+    body: JSON.stringify({days: scenario === "returns" ? [1, 3, 3.5, 7, 30] : [1, 3, 7, 30],
                           checkin_days: scenario === "returns" ? [3.5] : []}),
   });
   $("simDays").innerHTML = simData.snapshots.map((s) =>
@@ -98,8 +104,19 @@ function renderSim() {
     b.classList.toggle("active", Number(b.dataset.day) === simDay));
   const s = simData.snapshots.find((x) => x.day === simDay);
   const [word] = STATE_TEXT[s.state] || [s.state];
+  const m = s.return_moment;
+  const moment = m ? `<div class="return-moment" role="status">
+      <p class="moment-kicker">Day 3.5 · ${fmtDate(m.at)}</p>
+      <h3>The owner answers. False alarm cancelled.</h3>
+      <ol>
+        <li><strong>Escalation already armed:</strong> ${m.armed_tiers.map((t) => `${t.name} armed ${fmtDate(Date.parse(t.armed_at_iso) / 1000)}`).join("; ") || "none"}</li>
+        <li><strong>Cooling-off was running:</strong> ${m.armed_tiers.map((t) => `${t.cooling_off_remaining_hours} hours left before release to ${t.recipient}`).join("; ")}</li>
+        <li><strong>Owner checks in:</strong> pending tier ${m.cancelled_tiers.map((i) => i + 1).join(", ")} cancelled with proof ${m.proof ? m.proof.slice(0, 12) + "…" : ""}</li>
+        <li><strong>Packet never opened:</strong> ${m.packet_opened ? "opened" : "still sealed. Nothing was released."}</li>
+      </ol></div>` : "";
   $("simView").innerHTML = `<p class="big">Day ${s.day}: ${word}</p>
-    <p class="hint">${fmtHours(s.silence_hours)} of silence. Synthetic rehearsal. nothing leaves this Sprite.</p>
+    <p class="hint">${fmtDate(s.at)} · ${fmtHours(s.silence_hours)} of silence. Synthetic rehearsal. Nothing leaves this Sprite.</p>
+    ${moment}
     ${s.tiers.map((t) => `<div class="sim-tier"><span>${t.name} → ${t.recipient}</span>
       <span class="badge ${t.status}">${t.status}</span></div>`).join("")}`;
 }

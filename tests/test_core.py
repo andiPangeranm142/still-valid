@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from core import StillValid, Tier, default_policy, simulate  # noqa: E402
+from core import StillValid, Tier, default_policy, phrase_hash, simulate  # noqa: E402
 
 T0 = 1_800_000_000.0
 H = 3600.0
@@ -41,7 +41,7 @@ class TestSilenceMachine(unittest.TestCase):
     def test_checkin_cancels_false_alarm(self):
         sv = fresh()
         sv.tick(T0 + 80 * H)  # tier 1 pending, cooling off
-        res = sv.checkin(sv.issue_challenge(T0 + 80 * H), "I am here", now=T0 + 80 * H)
+        res = sv.checkin(sv.issue_challenge(T0 + 80 * H), "", now=T0 + 80 * H)
         self.assertTrue(res["ok"])
         self.assertEqual(res["cancelled_tiers"], [0])
         # Even far in the future relative to the old silence, no release:
@@ -53,16 +53,51 @@ class TestSilenceMachine(unittest.TestCase):
     def test_replay_refused(self):
         sv = fresh()
         nonce = sv.issue_challenge(T0 + H)
-        self.assertTrue(sv.checkin(nonce, "I am here", now=T0 + H)["ok"])
-        again = sv.checkin(nonce, "I am here", now=T0 + 2 * H)
+        self.assertTrue(sv.checkin(nonce, "", now=T0 + H)["ok"])
+        again = sv.checkin(nonce, "", now=T0 + 2 * H)
         self.assertFalse(again["ok"])
 
     def test_wrong_phrase_and_future_client_clock_refused(self):
-        sv = fresh()
+        # Private worker: only the phrase hash is configured, never the phrase.
+        sv = StillValid(":memory:", synthetic=False,
+                        presence_phrase_hash=phrase_hash("correct horse"))
+        sv._set("last_checkin_at", str(T0)); sv._set("last_seen_at", str(T0))
         self.assertFalse(sv.checkin(sv.issue_challenge(T0), "hello", now=T0)["ok"])
-        res = sv.checkin(sv.issue_challenge(T0), "I am here", now=T0,
+        self.assertTrue(sv.checkin(sv.issue_challenge(T0), "correct horse", now=T0)["ok"])
+        res = sv.checkin(sv.issue_challenge(T0), "correct horse", now=T0,
                          client_at=T0 + 10000)
         self.assertFalse(res["ok"])
+        # Unconfigured worker refuses instead of accepting any phrase.
+        bare = StillValid(":memory:", synthetic=False)
+        self.assertFalse(bare.checkin(bare.issue_challenge(T0), "anything", now=T0)["ok"])
+
+    def test_synthetic_demo_needs_no_phrase(self):
+        sv = fresh()
+        res = sv.checkin(sv.issue_challenge(T0 + H), "", now=T0 + H)
+        self.assertTrue(res["ok"] and res["synthetic"])
+
+    def test_timestamps_carry_explicit_utc(self):
+        sv = fresh()
+        sv.tick(T0 + 80 * H)
+        st = sv.status(T0 + 80 * H)
+        self.assertEqual(st["timezone"], "UTC")
+        self.assertTrue(st["now_iso"].endswith("Z"))
+        self.assertTrue(st["last_checkin_at_iso"].endswith("Z"))
+        self.assertTrue(st["tiers"][0]["armed_at_iso"].endswith("Z"))
+        self.assertTrue(st["tiers"][0]["release_at_iso"].endswith("Z"))
+        self.assertTrue(all(e["at_iso"].endswith("Z") and e["timezone"] == "UTC"
+                            for e in sv.audit_log()))
+        self.assertTrue(sv.manifest()["sealed_at_iso"].endswith("Z"))
+
+    def test_return_moment_snapshot_day_3_5(self):
+        out = simulate(days=(1, 3, 3.5, 7, 30), checkin_days=(3.5,))
+        snap = {s["day"]: s for s in out["snapshots"]}[3.5]
+        m = snap["return_moment"]
+        self.assertEqual(m["before_state"], "cooling_off")
+        self.assertEqual(m["cancelled_tiers"], [0])
+        self.assertFalse(m["packet_opened"])
+        self.assertEqual(m["armed_tiers"][0]["cooling_off_remaining_hours"], 12.0)
+        self.assertTrue(m["at_iso"].endswith("Z"))
 
     def test_clock_rollback_cannot_release_or_erase(self):
         sv = fresh()

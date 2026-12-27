@@ -14,6 +14,7 @@ import json
 import secrets
 import sqlite3
 import time
+from datetime import datetime, timezone
 from dataclasses import dataclass, field
 
 GENESIS = "0" * 64
@@ -22,6 +23,17 @@ MAX_CLOCK_SKEW_S = 300
 
 def sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def iso_utc(ts):
+    """Epoch seconds -> ISO 8601 with explicit UTC offset. None stays None."""
+    if ts is None:
+        return None
+    return datetime.fromtimestamp(float(ts), tz=timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def phrase_hash(phrase: str) -> str:
+    return sha256_hex(phrase.strip().lower().encode())
 
 
 def canonical(obj) -> bytes:
@@ -80,8 +92,11 @@ class StillValid:
     """Persistent silence machine. All times are epoch seconds (float)."""
 
     def __init__(self, db_path: str = ":memory:", policy: dict | None = None,
-                 synthetic: bool = True):
+                 synthetic: bool = True, presence_phrase_hash: str | None = None):
         self.synthetic = synthetic
+        # The real presence phrase never lives in code or on the public demo.
+        # The private worker receives only its SHA-256 hash via environment.
+        self.presence_phrase_hash = presence_phrase_hash
         self.db = sqlite3.connect(db_path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self._init_schema()
@@ -154,7 +169,8 @@ class StillValid:
 
     def audit_log(self) -> list[dict]:
         rows = self.db.execute("SELECT * FROM audit ORDER BY seq").fetchall()
-        return [{"seq": r["seq"], "at": r["at"], "kind": r["kind"],
+        return [{"seq": r["seq"], "at": r["at"], "at_iso": iso_utc(r["at"]),
+                 "timezone": "UTC", "kind": r["kind"],
                  "detail": json.loads(r["detail"]), "hash": r["hash"],
                  "prev_hash": r["prev_hash"]} for r in rows]
 
@@ -191,7 +207,8 @@ class StillValid:
                 "tier_index": i, "name": tier.name, "recipient": tier.recipient,
                 "silence_hours": tier.silence_hours,
                 "cooling_off_hours": tier.cooling_off_hours, "items": items})
-        manifest = {"sealed_at": at, "synthetic": self.synthetic,
+        manifest = {"sealed_at": at, "sealed_at_iso": iso_utc(at),
+                    "timezone": "UTC", "synthetic": self.synthetic,
                     "tiers": manifest_tiers, "root_hash": chain}
         self._set("manifest", json.dumps(manifest))
         return manifest
@@ -237,8 +254,14 @@ class StillValid:
         now = self._guarded_now(now if now is not None else time.time())
         if client_at is not None and client_at - now > MAX_CLOCK_SKEW_S:
             return {"ok": False, "error": "client clock is ahead of the server; check-in refused"}
-        if phrase.strip().lower() != "i am here":
-            return {"ok": False, "error": "presence phrase does not match"}
+        if not self.synthetic:
+            if not self.presence_phrase_hash:
+                return {"ok": False, "error": "presence phrase is not configured on the private worker"}
+            if not secrets.compare_digest(phrase_hash(phrase or ""), self.presence_phrase_hash):
+                return {"ok": False, "error": "presence phrase does not match"}
+        # Synthetic demo: no phrase is shown, sent, or required. The button
+        # records labeled synthetic proof only; it proves nothing about a
+        # real owner and cannot unlock the worker.
         row = self.db.execute("SELECT nonce FROM challenges WHERE nonce=?",
                               (nonce,)).fetchone()
         if row is None:
@@ -266,8 +289,9 @@ class StillValid:
         for ts in self._tier_states():
             if ts["status"] in ("cancelled", "armed"):
                 self._set_tier(ts["tier_index"], "sealed", None, None, None)
-        return {"ok": True, "seq": seq, "at": now, "proof": proof,
-                "cancelled_tiers": cancelled}
+        return {"ok": True, "seq": seq, "at": now, "at_iso": iso_utc(now),
+                "timezone": "UTC", "synthetic": self.synthetic,
+                "proof": proof, "cancelled_tiers": cancelled}
 
     # ---------- tier state ----------
     def _tier_states(self) -> list[dict]:
@@ -317,7 +341,9 @@ class StillValid:
                       "armed_at": armed_at, "release_at": release_at,
                       "released_at": None}
                 ev = {"kind": "tier_armed", "tier_index": i, "tier": tier.name,
-                      "at": armed_at, "release_at": release_at,
+                      "at": armed_at, "at_iso": iso_utc(armed_at),
+                      "release_at": release_at, "release_at_iso": iso_utc(release_at),
+                      "timezone": "UTC",
                       "recipient": tier.recipient, "simulate": simulate}
                 events.append(ev)
                 self._audit(now, "tier_armed", ev)
@@ -327,7 +353,8 @@ class StillValid:
                     self._set_tier(i, "released", ts["armed_at"],
                                    ts["release_at"], now)
                     ev = {"kind": "tier_released", "tier_index": i,
-                          "tier": tier.name, "at": now,
+                          "tier": tier.name, "at": now, "at_iso": iso_utc(now),
+                          "timezone": "UTC",
                           "recipient": tier.recipient, "simulate": simulate}
                     events.append(ev)
                     self._audit(now, "tier_released", ev)
@@ -345,7 +372,11 @@ class StillValid:
                 "silence_hours": tier.silence_hours,
                 "cooling_off_hours": tier.cooling_off_hours,
                 "status": ts["status"], "armed_at": ts["armed_at"],
-                "release_at": ts["release_at"], "released_at": ts["released_at"],
+                "armed_at_iso": iso_utc(ts["armed_at"]),
+                "release_at": ts["release_at"],
+                "release_at_iso": iso_utc(ts["release_at"]),
+                "released_at": ts["released_at"],
+                "released_at_iso": iso_utc(ts["released_at"]),
                 # Contents are visible only after release. Before that, only
                 # titles and hashes: proof of sealing without disclosure.
                 "items": [{"title": c["title"],
@@ -363,7 +394,9 @@ class StillValid:
             state = "present"
         return {
             "state": state, "synthetic": self.synthetic, "now": now,
+            "now_iso": iso_utc(now), "timezone": "UTC",
             "last_checkin_at": self.last_checkin_at(),
+            "last_checkin_at_iso": iso_utc(self.last_checkin_at()),
             "checkin_seq": int(self._get("checkin_seq") or 0),
             "silence_hours": round(silence_s / 3600, 3),
             "checkin_interval_hours": self.policy["checkin_interval_hours"],
@@ -402,7 +435,8 @@ def simulate(policy: dict | None = None, days=(1, 3, 7, 30),
     sv._set("last_checkin_at", str(t0))
     sv._set("last_seen_at", str(t0))
     sv._reseal(t0)
-    timeline = [{"day": 0, "kind": "last_checkin",
+    timeline = [{"day": 0, "kind": "last_checkin", "at": t0,
+                 "at_iso": iso_utc(t0), "timezone": "UTC",
                  "note": "Owner checks in. The clock starts."}]
     steps = sorted(set([float(d) for d in range(1, max(days) + 2)]
                        + [float(c) for c in checkin_days]))
@@ -413,8 +447,9 @@ def simulate(policy: dict | None = None, days=(1, 3, 7, 30),
         for ev in sv.tick(now, simulate=True):
             timeline.append({"day": day, **ev})
         if day in [float(c) for c in checkin_days]:
-            res = sv.checkin(sv.issue_challenge(now), "I am here", now=now)
-            timeline.append({"day": day, "kind": "checkin",
+            res = sv.checkin(sv.issue_challenge(now), "", now=now)
+            timeline.append({"day": day, "kind": "checkin", "at": now,
+                             "at_iso": iso_utc(now), "timezone": "UTC",
                              "cancelled_tiers": res.get("cancelled_tiers", []),
                              "note": "Owner answers. Pending releases cancel."})
     snapshots = [{"day": day, **simulate_snapshot(policy, day, checkin_days)}
@@ -432,12 +467,34 @@ def simulate_snapshot(policy, day, checkin_days=()):
     sv._reseal(t0)
     steps = sorted(set([float(d) for d in range(1, int(day) + 1)]
                        + [float(c) for c in checkin_days if c <= day]))
+    moment = None
     for d in steps:
         now = t0 + d * 86400
         sv.tick(now, simulate=True)
         if d in [float(c) for c in checkin_days]:
-            sv.checkin(sv.issue_challenge(now), "I am here", now=now)
+            before = sv.status(now)
+            pending = [t for t in before["tiers"] if t["status"] == "pending"]
+            res = sv.checkin(sv.issue_challenge(now), "", now=now)
+            after = sv.status(now)
+            moment = {
+                "day": d, "at": now, "at_iso": iso_utc(now), "timezone": "UTC",
+                "before_state": before["state"],
+                "armed_tiers": [{"name": t["name"], "recipient": t["recipient"],
+                                 "armed_at_iso": t["armed_at_iso"],
+                                 "release_at_iso": t["release_at_iso"],
+                                 "cooling_off_remaining_hours": round((t["release_at"] - now) / 3600, 1)}
+                                for t in pending],
+                "cancelled_tiers": res.get("cancelled_tiers", []),
+                "after_state": after["state"],
+                "packet_opened": any(t["status"] == "released" for t in after["tiers"]),
+                "proof": res.get("proof"),
+            }
     st = sv.status(t0 + day * 86400)
-    return {"state": st["state"], "silence_hours": st["silence_hours"],
+    snap = {"state": st["state"], "silence_hours": st["silence_hours"],
+            "at": t0 + day * 86400, "at_iso": iso_utc(t0 + day * 86400),
+            "timezone": "UTC",
             "tiers": [{"name": t["name"], "status": t["status"],
                        "recipient": t["recipient"]} for t in st["tiers"]]}
+    if moment and float(day) == moment["day"]:
+        snap["return_moment"] = moment
+    return snap
