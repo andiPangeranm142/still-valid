@@ -1,9 +1,9 @@
 {
   "product": "Still Valid",
   "synthetic_proof_instance": true,
-  "release_id": "sv-e607046",
-  "source_commit": "e6070460382007734d67024e729328153e77410b",
-  "source_commit_url": "https://github.com/andiPangeranm142/still-valid/commit/e6070460382007734d67024e729328153e77410b",
+  "release_id": "sv-6c57a6c",
+  "source_commit": "6c57a6c123dde2c9514e9a137c5473e2f4c9e85c",
+  "source_commit_url": "https://github.com/andiPangeranm142/still-valid/commit/6c57a6c123dde2c9514e9a137c5473e2f4c9e85c",
   "repository": "https://github.com/andiPangeranm142/still-valid",
   "dependency_lockfile": "requirements.lock",
   "dependency_lockfile_sha256": "4a845048afdc352722c4e7516a7d2fcc4fcd5e665d5ce2226a9061ea0c6f8dca",
@@ -24,7 +24,7 @@
       "static/style.css",
       "tick.py"
     ],
-    "sha256": "5d9886a6bbbe67f09700df8ce630e7f74c02e8defe2598c88ba0bfdbe24bcefe"
+    "sha256": "e34723c938f04b037b6b17b2bcea09b5b20f63579c302e1e3e08f8a4b045451f"
   },
   "deployments": [
     {
@@ -49,15 +49,15 @@
       "box_connector": true
     }
   ],
-  "encryption": "ChaCha20-Poly1305 (seal format v2; v1 is decrypt-only legacy, never produced)",
+  "encryption": "ChaCha20-Poly1305 (seal format v2; v1 is decrypt-only legacy, never produced); AEAD associated data binds tier and a fresh per-instance packet identity",
   "tests": {
-    "source_commit": "e6070460382007734d67024e729328153e77410b",
+    "source_commit": "6c57a6c123dde2c9514e9a137c5473e2f4c9e85c",
     "tests_run": 42,
     "result": "OK",
     "held_out_scenarios": 300,
     "false_releases": 0,
     "command": "python3 -m unittest discover -s tests",
-    "recorded_at_utc": "2026-12-27T19:38:46Z"
+    "recorded_at_utc": "2026-12-27T20:13:33Z"
   },
   "verify": [
     "git clone https://github.com/andiPangeranm142/still-valid",
@@ -67,6 +67,5 @@
     "python3 -m unittest discover -s tests",
     "Compare build_artifact.sha256 and dependency_lockfile_sha256 with the live record at https://still-valid-recipient-camjo.sprites.app/api/evidence (attestation block)."
   ],
-  "honest_limit": "This record binds the published source, lockfile, artifact hash, deployments, and test result to one release. That the running worker is exactly this code still rests on the operator; the hashes make any drift detectable against the public clone.",
-  "recorded_at_utc": "2026-12-27T19:38:46Z"
+  "honest_limit": "This record binds the published source, lockfile, artifact hash, deployments, and test result to one release. That the running worker is exactly this code still rests on the operator; the hashes make any drift detectable against the public clone."
 }
