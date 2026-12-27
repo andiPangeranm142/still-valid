@@ -96,7 +96,7 @@ def main() -> int:
         with urllib.request.urlopen(url, timeout=30) as resp:
             live = json.load(resp)
         check("live manifest root matches anchor",
-              live["manifest"]["root"] == anchor["manifest_root"])
+              live["manifest"]["root_hash"] == anchor["manifest_root"])
         live_att = live.get("attestation") or {}
         check("live artifact hash matches attestation record",
               (live_att.get("build_artifact") or {}).get("sha256") ==
