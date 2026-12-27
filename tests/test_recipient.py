@@ -102,3 +102,42 @@ class TestCheckpoint(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRehearsalRetrieve(unittest.TestCase):
+    """Public-demo recipient door: synthetic, labeled, same gate order."""
+
+    def test_premature_refused_even_with_right_code(self):
+        from core import rehearsal_retrieve
+        res = rehearsal_retrieve(None, 0, "first-call-demo", day=3)
+        self.assertFalse(res["ok"])
+        self.assertTrue(res["rehearsal"])
+        self.assertIn("not Box", res["source"])
+
+    def test_wrong_code_refused_after_release(self):
+        from core import rehearsal_retrieve
+        res = rehearsal_retrieve(None, 0, "not-the-code", day=5)
+        self.assertFalse(res["ok"])
+        self.assertNotIn("packet", res)
+
+    def test_right_code_decrypts_synthetic_packet(self):
+        from core import rehearsal_retrieve
+        res = rehearsal_retrieve(None, 0, "first-call-demo", day=5)
+        self.assertTrue(res["ok"])
+        self.assertTrue(res["packet"]["synthetic"])
+        self.assertEqual(res["packet"]["items"][0]["title"],
+                         "Please check on me")
+        self.assertEqual(len(res["ciphertext_sha256"]), 64)
+
+    def test_tier_isolation_and_release_days(self):
+        from core import rehearsal_retrieve
+        # Tier 0 code cannot open tier 1, even after tier 1 releases.
+        self.assertFalse(rehearsal_retrieve(
+            None, 1, "first-call-demo", day=10)["ok"])
+        # Tier 1 code is premature on day 5, opens on day 9+.
+        self.assertFalse(rehearsal_retrieve(
+            None, 1, "sealed-packet-demo", day=5)["ok"])
+        self.assertTrue(rehearsal_retrieve(
+            None, 1, "sealed-packet-demo", day=10)["ok"])
+        self.assertFalse(rehearsal_retrieve(
+            None, 9, "first-call-demo", day=99)["ok"])

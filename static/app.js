@@ -164,6 +164,45 @@ $("tamperBtn").addEventListener("click", async () => {
     : `Tampered copy rejected by the chain. Real manifest still valid: ${res.real_manifest_valid}.`);
 });
 
+/* Recipient-door rehearsal: synthetic packet, synthetic clock, no Box.
+   The gates are real (release first, then the code, then decrypt);
+   the packet and the code are labeled synthetic on screen. */
+const REHEARSAL_CODES = ["first-call-demo", "sealed-packet-demo", "full-packet-demo"];
+$("retrieveTier").addEventListener("change", () => {
+  $("retrieveCodeHint").textContent = REHEARSAL_CODES[Number($("retrieveTier").value)];
+});
+$("retrieveForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const btn = $("retrieveBtn"), out = $("retrieveResult");
+  btn.disabled = true;
+  out.innerHTML = '<p class="hint">Checking the door…</p>';
+  try {
+    const res = await api("/api/rehearse-retrieve", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        tier_index: Number($("retrieveTier").value),
+        day: Number($("retrieveDay").value),
+        recipient_code: $("retrieveCode").value.trim(),
+      }),
+    });
+    if (res.ok) {
+      out.innerHTML = `<div class="packet-open">
+        <p class="moment-kicker">Released · decrypted in this rehearsal</p>
+        <h4>${res.packet.tier}, for ${res.packet.recipient}</h4>
+        ${res.packet.items.map((i) => `<div class="packet-item">
+          <strong>${i.title}</strong><p>${i.body}</p></div>`).join("")}
+        <p class="hint">${res.note} Ciphertext SHA-256 ${res.ciphertext_sha256.slice(0, 16)}…</p>
+      </div>`;
+    } else {
+      out.innerHTML = `<p class="hint error">${res.error || "Refused."}</p>
+        <p class="hint">Rehearsal only. Source: ${res.source || "synthetic rehearsal"}.</p>`;
+    }
+  } catch (e) {
+    out.innerHTML = `<p class="hint error">Network error: ${e.message}</p>`;
+    out.scrollIntoView({behavior: "smooth", block: "nearest"});
+  } finally { btn.disabled = false; }
+});
+
 loadState();
 loadSim("silent");
 // Warm the returns scenario in the background so its first click is instant.
@@ -189,7 +228,8 @@ function showView(name) {
     a.classList.toggle("active", on);
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
-  window.scrollTo({top: 0, behavior: "instant"});
+  window.scrollTo(0, 0);
+  requestAnimationFrame(() => window.scrollTo(0, 0));
 }
 function route() {
   const h = location.hash.replace("#", "");
@@ -197,6 +237,7 @@ function route() {
     if (h === "presence") $("presence").scrollIntoView({behavior: "smooth"}); return; }
   showView(h);
 }
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 window.addEventListener("hashchange", route);
 route();
 

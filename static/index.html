@@ -151,6 +151,44 @@
         <p class="mono" id="boxProof">ciphertext in Box, read-back hash verified</p>
       </article>
     </div>
+
+    <div class="retrieve reveal" id="retrieve">
+      <p class="section-label">The recipient door</p>
+      <h3>Try opening a packet yourself.</h3>
+      <p class="retrieve-lede">A rehearsal on this demo Sprite, with a synthetic
+        packet and a synthetic clock. This Sprite has no Box access, so nothing
+        here is fetched from Box. The real door is on the private worker, where
+        the same steps pull the ciphertext from Box.</p>
+      <form id="retrieveForm">
+        <div class="retrieve-row">
+          <label>Tier
+            <select id="retrieveTier">
+              <option value="0">First call · opens day 4</option>
+              <option value="1">Sealed packet · opens day 9</option>
+              <option value="2">Full packet · opens day 33</option>
+            </select>
+          </label>
+          <label>Days of silence
+            <select id="retrieveDay">
+              <option value="3">Day 3 · still cooling off</option>
+              <option value="5" selected>Day 5 · first call released</option>
+              <option value="10">Day 10 · sealed packet released</option>
+              <option value="34">Day 34 · everything released</option>
+            </select>
+          </label>
+        </div>
+        <label for="retrieveCode">Recipient code</label>
+        <div class="retrieve-row">
+          <input id="retrieveCode" type="text" autocomplete="off"
+                 placeholder="type the synthetic code">
+          <button type="submit" id="retrieveBtn">Open the packet</button>
+        </div>
+        <p class="hint" id="retrieveHint">Synthetic code for this tier:
+          <code id="retrieveCodeHint">first-call-demo</code>.
+          Try day 3 first, or a wrong code. Both should be refused.</p>
+        <div id="retrieveResult" aria-live="polite"></div>
+      </form>
+    </div>
   </section>
 
   <section class="audit-view" id="audit" data-view="audit" hidden>

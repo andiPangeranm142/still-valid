@@ -16,7 +16,8 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from core import StillValid, simulate, encrypt_packet, decrypt_packet, phrase_hash
+from core import (StillValid, simulate, encrypt_packet, decrypt_packet,
+                  phrase_hash, rehearsal_retrieve)
 
 MODE = os.environ.get("STILL_VALID_MODE", "demo")
 DB = os.environ.get("STILL_VALID_DB", "/home/sprite/still-valid.db")
@@ -268,6 +269,19 @@ class Handler(BaseHTTPRequestHandler):
                     manifest = SV.update_policy(body["policy"])
                     return self._json(200, {"ok": True,
                                             "root_hash": manifest["root_hash"]})
+                if path == "/api/rehearse-retrieve":
+                    # Public demo only: the recipient door, rehearsed on a
+                    # synthetic packet and clock. This Sprite has no Box
+                    # access and this endpoint never claims otherwise.
+                    if MODE != "demo":
+                        return self._json(403, {"ok": False, "error":
+                            "retrieval rehearsal runs on the public demo; "
+                            "real retrieval is the private worker"})
+                    res = rehearsal_retrieve(
+                        SV.policy, int(body.get("tier_index", -1)),
+                        body.get("recipient_code", ""),
+                        float(body.get("day", 0)))
+                    return self._json(200 if res.get("ok") else 403, res)
                 if path == "/api/box/seal":
                     res = box_seal()
                     return self._json(200 if res.get("ok") else 502, res)

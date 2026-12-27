@@ -636,3 +636,55 @@ def simulate_snapshot(policy, day, checkin_days=()):
     if moment and float(day) == moment["day"]:
         snap["return_moment"] = moment
     return snap
+
+
+# ---------- synthetic retrieval rehearsal (public demo only) ----------
+# The public demo Sprite has no Box access, so it cannot fetch the real
+# ciphertext. This rehearsal runs the same gates a recipient meets on
+# the worker (release first, then the per-tier code, then decrypt) on a
+# synthetic packet sealed with a demo-only key. It is labeled a
+# rehearsal everywhere it surfaces. Real Box retrieval stays on the
+# private worker; its evidence is the e2e run, not this screen.
+REHEARSAL_CODES = ("first-call-demo", "sealed-packet-demo", "full-packet-demo")
+_REHEARSAL_KEY = hashlib.sha256(
+    b"still-valid public rehearsal key, synthetic only").digest()
+
+
+def rehearsal_retrieve(policy: dict | None, tier_index: int,
+                       recipient_code: str, day: float) -> dict:
+    """Recipient-door rehearsal on a synthetic clock.
+
+    `day` is days of owner silence. The tier must have armed and waited
+    out its cooling-off before any code is even checked, mirroring the
+    worker order. Wrong code is refused. The right code decrypts the
+    synthetic packet sealed for this rehearsal."""
+    tiers = [Tier.from_dict(t) for t in (policy or default_policy())["tiers"]]
+    if not 0 <= tier_index < len(tiers):
+        return {"ok": False, "rehearsal": True, "error": "unknown tier"}
+    tier = tiers[tier_index]
+    release_day = (tier.silence_hours + tier.cooling_off_hours) / 24
+    base = {"rehearsal": True, "synthetic": True, "tier_index": tier_index,
+            "tier": tier.name, "recipient": tier.recipient,
+            "day": day, "release_day": release_day,
+            "source": "synthetic rehearsal on the public demo Sprite, not Box"}
+    if day < release_day:
+        return {**base, "ok": False,
+                "error": "too early. This tier is still sealed; "
+                         "the cooling-off has not finished."}
+    expected = REHEARSAL_CODES[tier_index] if tier_index < len(REHEARSAL_CODES) else None
+    if not expected or not secrets.compare_digest(
+            phrase_hash(recipient_code or ""), phrase_hash(expected)):
+        return {**base, "ok": False,
+                "error": "that code does not match this tier. Packet stays sealed."}
+    plaintext = json.dumps(
+        {"tier_index": tier_index, "tier": tier.name,
+         "recipient": tier.recipient, "synthetic": True,
+         "items": tier.contents}, sort_keys=True).encode()
+    blob = encrypt_packet(_REHEARSAL_KEY, plaintext, f"tier:{tier_index}".encode())
+    opened = json.loads(decrypt_packet(
+        _REHEARSAL_KEY, blob, f"tier:{tier_index}".encode()))
+    return {**base, "ok": True, "packet": opened,
+            "ciphertext_sha256": sha256_hex(
+                base64.b64decode(blob["ciphertext"])),
+            "note": "Decrypted here, in the rehearsal. On the private "
+                    "worker the same steps fetch the ciphertext from Box."}

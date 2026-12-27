@@ -48,20 +48,25 @@ See DESIGN.md.
   recipient code; the worker downloads the ciphertext from Box and
   decrypts it. Premature and wrong-code retrieval are refused. The Box
   OAuth token never enters either Sprite. Box Sign is never used.
+- The Proof page carries a recipient-door rehearsal: pick a tier, a day of
+  silence, and type the labeled synthetic code. Too early is refused, a wrong
+  code is refused, the right code after release decrypts the synthetic packet
+  on the demo Sprite. It is a rehearsal, not Box retrieval; the demo has no
+  Box access and says so on screen.
 - A daily automation wakes the worker, ticks the silence machine, and lets
   it sleep again. State lives in SQLite on the Sprite disk.
 
 ## Run it
 
 ```bash
-python3 -m unittest discover -s tests   # 24 tests, incl. held-out adversarial
+python3 -m unittest discover -s tests   # 28 tests, incl. held-out adversarial
 STILL_VALID_MODE=demo STILL_VALID_DB=/tmp/sv.db PORT=8080 python3 app.py
 ./deploy.sh                              # both Sprites + automation + URLs
 ```
 
 ## Proof
 
-- 24/24 tests pass locally and on both Sprites, including 300 randomized
+- 28/28 tests pass locally and on both Sprites, including 300 randomized
   held-out scenarios with **0 false releases**, tamper detection, replay
   refusal, and clock-rollback handling.
 - The simulation in the UI runs the real state machine on a synthetic clock
