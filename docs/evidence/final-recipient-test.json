@@ -1,0 +1,35 @@
+{
+  "tested_at_utc": "2026-12-27T19:46:02.871575+00:00",
+  "gateway": "https://still-valid-recipient-camjo.sprites.app",
+  "release_attested": true,
+  "cases": [
+    {
+      "case": "gateway page opens without Fly login",
+      "http_status": 200,
+      "pass": true
+    },
+    {
+      "case": "premature tier1 correct code refused",
+      "http_status": 403,
+      "pass": true
+    },
+    {
+      "case": "wrong code tier0 refused",
+      "http_status": 403,
+      "pass": true
+    },
+    {
+      "case": "tier0 code against tier1 refused",
+      "http_status": 403,
+      "pass": true
+    },
+    {
+      "case": "correct tier0 code after release opens Box packet",
+      "http_status": 200,
+      "pass": true
+    }
+  ],
+  "packet_file": "sealed-packet-tier0-34d09ef49231.json",
+  "file_sha256": "34d09ef49231b1eb16007292d10ee0acbbba2f3707985e0fbc0f0f2bec408374",
+  "manifest_root": "2e7e9463fd06b5790855f2bcc588f40a2a5c92cdbe114466929c00f9c2bf3439"
+}
