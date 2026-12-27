@@ -20,6 +20,31 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _sha1(data: bytes) -> str:
+    return hashlib.sha1(data).hexdigest()
+
+
+# The Box folder holding only synthetic ciphertext and manifests.
+# A public view-only shared link is the strongest outside proof that
+# the objects live in Box. Creating one through the Sprites Box
+# connector is refused (403, endpoint not supported, verified
+# 2026-12-27), so until the owner creates it in the Box web UI the
+# evidence surface publishes the full Box metadata export instead
+# and says so plainly. Set BOX_SHARED_LINK once it exists.
+BOX_FOLDER = {
+    "name": "Still Valid",
+    "folder_id": "451413191051",
+    "sealed_folder_name": "Claim Packets",
+    "sealed_folder_id": "451413140439",
+    "inbox_folder_id": "451412658141",
+    "inbox_empty": True,
+    "contents": "synthetic sealed manifests and packet ciphertext "
+                "only; scanned before any sharing, no plaintext, "
+                "no secret, no recipient code, no personal data",
+}
+BOX_SHARED_LINK = None
+
+
 def _latest(entries, prefix):
     cands = [e for e in entries if e.get("name", "").startswith(prefix)]
     if not cands:
@@ -119,6 +144,10 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
                 "sha256_declared_in_manifest": declared.get("sha256"),
                 "sha256_matches_manifest":
                     _sha256(raw) == declared.get("sha256"),
+                "box_sha1": entry.get("sha1"),
+                "sha1_matches_box": _sha1(raw) == entry.get("sha1"),
+                "box_created_at": entry.get("created_at"),
+                "box_modified_at": entry.get("modified_at"),
                 "encryption": blob.get("alg"),
                 "blob_version": blob.get("v"),
                 "nonce": blob.get("nonce"),
@@ -142,7 +171,9 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
         })
 
     objects = [{"name": e["name"], "id": e["id"],
-                "size_bytes": e.get("size")}
+                "size_bytes": e.get("size"), "box_sha1": e.get("sha1"),
+                "box_created_at": e.get("created_at"),
+                "box_modified_at": e.get("modified_at")}
                for e in entries
                if e.get("name", "").startswith("sealed-")]
     # Sealed time: from the manifest when present, else the Box object
@@ -218,6 +249,9 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
             "root_hash": manifest.get("root_hash"),
             "sealed_at_iso": sealed_at,
             "sealed_at_source": sealed_source,
+            "box_sha1": manifest_entry.get("sha1"),
+            "sha1_matches_box":
+                _sha1(manifest_raw) == manifest_entry.get("sha1"),
             "box_created_at": manifest_entry.get("created_at"),
             "box_modified_at": manifest_entry.get("modified_at"),
             "hash_chain_valid": bool(verify_manifest(manifest)),
@@ -227,6 +261,21 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
         },
         "tiers": tiers,
         "box_objects": sorted(objects, key=lambda o: o["name"]),
+        "box_folder": dict(
+            BOX_FOLDER,
+            shared_link=BOX_SHARED_LINK,
+            shared_link_status=(
+                "public view-only link; open it to see the objects "
+                "in Box directly" if BOX_SHARED_LINK else
+                "not created yet: the Sprites Box connector refuses "
+                "shared-link creation (403 endpoint not supported, "
+                "verified 2026-12-27), so it must be created in "
+                "the Box web UI. Until then this surface publishes "
+                "the Box metadata export: file IDs, Box SHA-1, "
+                "sizes, and timestamps for every sealed object, "
+                "each SHA-1 matching the downloaded bytes."),
+            metadata_export=REPO + "/blob/master/docs/evidence/"
+                                   "box-objects.json"),
         "anchor": anchor_block,
         "deployment": DEPLOYMENT,
         "retrieval_audit": {

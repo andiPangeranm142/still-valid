@@ -28,6 +28,8 @@ def fake_box():
         fid = f"packet-{i}"
         files[fid] = payload
         packets.append({"id": fid, "name": name, "size": len(payload),
+                        "sha1": hashlib.sha1(payload).hexdigest(),
+                        "created_at": "2026-12-27T18:00:00Z",
                         "modified_at": "2026-12-27T18:00:00Z"})
         packet_files.append({"tier_index": i, "file_name": name,
                              "file_id": fid, "sha256": digest})
@@ -48,6 +50,8 @@ def fake_box():
     entries = packets + [{"id": "manifest-1",
                           "name": "sealed-manifest-0123456789ab.json",
                           "size": len(doc),
+                          "sha1": hashlib.sha1(doc).hexdigest(),
+                          "created_at": "2026-12-27T18:01:00Z",
                           "modified_at": "2026-12-27T18:01:00Z"}]
     return entries, files
 
@@ -71,6 +75,13 @@ class TestEvidence(unittest.TestCase):
             self.assertGreater(p["ciphertext_bytes"], 0)
             name, raw = raw_files[f"tier{t['tier_index']}"]
             self.assertEqual(hashlib.sha256(raw).hexdigest(), p["sha256"])
+        self.assertTrue(summary["manifest"]["sha1_matches_box"])
+        self.assertTrue(all(t["packet_file"]["sha1_matches_box"]
+                            for t in summary["tiers"]))
+        self.assertEqual(summary["box_folder"]["folder_id"],
+                         "451413191051")
+        self.assertIsNone(summary["box_folder"]["shared_link"])
+        self.assertIn("403", summary["box_folder"]["shared_link_status"])
         blob = json.dumps(summary)
         self.assertNotIn("secret body", blob)
         for name, raw in raw_files.values():
@@ -171,6 +182,7 @@ class TestGatewayEvidenceProxy(unittest.TestCase):
             self.assertIn("Evidence API (JSON)", page)
             self.assertIn("Who can reach Box", page)
             self.assertIn("Refusals before Box", page)
+            self.assertIn("See it in Box", page)
             with urllib.request.urlopen(base + "/") as resp:
                 home = resp.read().decode()
             self.assertIn('type="password"', home)

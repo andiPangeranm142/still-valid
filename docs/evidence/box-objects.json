@@ -1,0 +1,98 @@
+{
+    "contents_scan": "21 files in Claim Packets, all sealed-manifest-*.json or sealed-packet-tier*-*.json; packet files hold ciphertext only (ChaCha20-Poly1305 v2 current, HMAC-SHA256-CTR+EtM v1 older seals), manifests hold titles and hashes; scanned 2026-12-27, no plaintext body, no secret, no recipient code, no phrase, no personal data; Inbox empty",
+    "current_objects": [
+        {
+            "box_sha1": "52711e51226f10da5de662c1dab7e3ceeed880a0",
+            "created_at": "2026-12-27T10:16:31-08:00",
+            "id": "2682722934016",
+            "item_status": "active",
+            "modified_at": "2026-12-27T10:16:31-08:00",
+            "name": "sealed-manifest-4be22ab1038b.json",
+            "path": "All Files / Still Valid / Claim Packets",
+            "role": "manifest",
+            "sha1_matches_downloaded_bytes": true,
+            "sha256": "4be22ab1038bf3932b237cdcaab5928653984288189f1b9e655a581315f2bd9a",
+            "shared_link": null,
+            "size_bytes": 3592
+        },
+        {
+            "box_sha1": "d867ae7bdc15cca8f67326db5c42ec768e3cf5cc",
+            "created_at": "2026-12-27T10:16:26-08:00",
+            "id": "2682719252660",
+            "item_status": "active",
+            "modified_at": "2026-12-27T10:16:26-08:00",
+            "name": "sealed-packet-tier0-34d09ef49231.json",
+            "path": "All Files / Still Valid / Claim Packets",
+            "role": "tier0 packet ciphertext",
+            "sha1_matches_downloaded_bytes": true,
+            "sha256": "34d09ef49231b1eb16007292d10ee0acbbba2f3707985e0fbc0f0f2bec408374",
+            "shared_link": null,
+            "size_bytes": 715
+        },
+        {
+            "box_sha1": "5d359cf6bebb90c9c4165b54e5740c66d6c9cab7",
+            "created_at": "2026-12-27T10:16:28-08:00",
+            "id": "2682722791018",
+            "item_status": "active",
+            "modified_at": "2026-12-27T10:16:28-08:00",
+            "name": "sealed-packet-tier1-50f5d2f2a4f4.json",
+            "path": "All Files / Still Valid / Claim Packets",
+            "role": "tier1 packet ciphertext",
+            "sha1_matches_downloaded_bytes": true,
+            "sha256": "50f5d2f2a4f4e34ed2376dc405e4aa056ac761a88b7ee22d9fd71415a1d94f24",
+            "shared_link": null,
+            "size_bytes": 878
+        },
+        {
+            "box_sha1": "a9c252745d11563ade85326a835cc6cacfb15c81",
+            "created_at": "2026-12-27T10:16:29-08:00",
+            "id": "2682723410022",
+            "item_status": "active",
+            "modified_at": "2026-12-27T10:16:29-08:00",
+            "name": "sealed-packet-tier2-27d257d6f489.json",
+            "path": "All Files / Still Valid / Claim Packets",
+            "role": "tier2 packet ciphertext",
+            "sha1_matches_downloaded_bytes": true,
+            "sha256": "27d257d6f4896df73731e86c3bf9b83acbecb6cfd11458764b39f0e10c30ad83",
+            "shared_link": null,
+            "size_bytes": 856
+        }
+    ],
+    "exported_at_iso": "2026-12-27T18:58:00Z",
+    "folder": {
+        "created_at": "2026-12-26T06:55:40-08:00",
+        "id": "451413191051",
+        "item_status": "active",
+        "modified_at": "2026-12-27T10:16:31-08:00",
+        "name": "Still Valid",
+        "path": "All Files / Still Valid",
+        "shared_link": null,
+        "size_bytes": 32427
+    },
+    "inbox_folder": {
+        "id": "451412658141",
+        "item_status": "active",
+        "name": "Inbox",
+        "path": "All Files / Still Valid / Inbox",
+        "shared_link": null,
+        "size_bytes": 0
+    },
+    "sealed_folder": {
+        "created_at": "2026-12-26T06:56:22-08:00",
+        "id": "451413140439",
+        "item_status": "active",
+        "modified_at": "2026-12-27T10:16:31-08:00",
+        "name": "Claim Packets",
+        "path": "All Files / Still Valid / Claim Packets",
+        "shared_link": null,
+        "size_bytes": 32427
+    },
+    "shared_link_attempt": {
+        "attempted_at_iso": "2026-12-27T18:58:00Z",
+        "meaning": "shared-link creation is blocked by the connector, not proven unavailable on the free Box plan; it must be created in the Box web UI by the account owner. Until then shared_link stays null and no public Box link is claimed.",
+        "method": "PUT /2.0/folders/451413191051 and PUT /2.0/files/2682722934016 with shared_link access open, through the Sprites Box connector from still-valid-worker",
+        "result": "403 endpoint is not supported by the Box connector"
+    },
+    "source": "Box metadata read through the Sprites Box connector by the private worker still-valid-worker; SHA-1 and SHA-256 below were recomputed locally from the downloaded bytes and match the Box metadata",
+    "synthetic": true
+}

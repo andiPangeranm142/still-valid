@@ -78,7 +78,15 @@ See DESIGN.md.
   that Box was not touched. The manifest root and Box object hashes
   are anchored in `docs/evidence/ANCHOR.json` in this repo, so they
   can be checked against a timestamped public commit, not only
-  against the live page.
+  against the live page. The evidence page also publishes the Box
+  folder and object metadata export (`docs/evidence/box-objects.json`):
+  folder and file IDs, Box SHA-1 values that match the downloaded
+  bytes, sizes, and timestamps. The folder holds synthetic
+  ciphertext and manifests only, scanned before any sharing. A
+  public view-only Box shared link would let anyone see the objects
+  in Box directly; creating one through the Sprites Box connector
+  is refused (403, endpoint not supported), so it still has to be
+  created in the Box web UI and no public Box link is claimed yet.
 - A daily automation wakes the worker, ticks the silence machine, and lets
   it sleep again. State lives in SQLite on the Sprite disk.
 

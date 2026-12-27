@@ -122,7 +122,20 @@ async function load() {
     + '</div>';
   html += '<div class="card"><h2>Manifest in Box</h2>'
     + '<p class="mono">' + esc(m.file_name) + '<br>Box file ID ' + esc(m.file_id)
-    + '<br>' + m.size_bytes + ' bytes<br>SHA-256 ' + esc(m.sha256) + '</p></div>';
+    + '<br>' + m.size_bytes + ' bytes<br>SHA-256 ' + esc(m.sha256)
+    + '<br>Box SHA-1 ' + esc(m.box_sha1) + ' matches bytes: '
+    + m.sha1_matches_box + '</p></div>';
+  const bf = evidence.box_folder || {};
+  html += '<div class="card"><h2>See it in Box</h2>'
+    + '<p class="mono">Folder ' + esc(bf.name) + ' (Box folder ID '
+    + esc(bf.folder_id) + '), sealed objects in '
+    + esc(bf.sealed_folder_name) + ' (' + esc(bf.sealed_folder_id)
+    + ')</p><p>' + esc(bf.contents) + '</p>'
+    + (bf.shared_link ? '<p><a href="' + esc(bf.shared_link)
+      + '">Open the Box folder directly, no login</a></p>'
+      : '<p>' + esc(bf.shared_link_status) + '</p>')
+    + '<p><a href="' + esc(bf.metadata_export)
+    + '">Box metadata export in the public repo</a></p></div>';
   for (const t of evidence.tiers) {
     const p = t.packet_file || {};
     html += '<div class="card"><h2>Tier ' + t.tier_index + ': ' + esc(t.name)
@@ -131,7 +144,9 @@ async function load() {
       + '<br>Box file ID ' + esc(p.file_id)
       + '<br>' + p.size_bytes + ' bytes, ' + esc(p.encryption)
       + '<br>SHA-256 ' + esc(p.sha256)
-      + '<br>Matches manifest: ' + p.sha256_matches_manifest + '</p>'
+      + '<br>Matches manifest: ' + p.sha256_matches_manifest
+      + '<br>Box SHA-1 ' + esc(p.box_sha1) + ' matches bytes: '
+      + p.sha1_matches_box + '</p>'
       + '<details><summary>Items and ciphertext preview</summary>'
       + t.items.map(i => '<p class="mono">' + esc(i.title)
         + '<br>item ' + esc(i.item_hash)

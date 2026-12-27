@@ -1,0 +1,41 @@
+Box shared link attempt, Still Valid (Fly.io Hack-mas 2026)
+Attempted 2026-12-27T18:58Z from still-valid-worker through the
+Sprites Box connector.
+
+Folder scan before any sharing: Still Valid (451413191051) holds
+Claim Packets (451413140439, 21 sealed files) and Inbox
+(451412658141, empty). Every file is sealed-manifest-*.json or
+sealed-packet-tier*-*.json. Packet files hold ciphertext only,
+manifests hold titles and hashes. Scanned contents: no plaintext
+body, no secret, no recipient code, no phrase, no personal data.
+All synthetic and labeled.
+
+Shared link creation:
+PUT /2.0/folders/451413191051 shared_link access open
+-> 403 endpoint is not supported by the Box connector
+PUT /2.0/files/2682722934016 shared_link access open
+-> 403 endpoint is not supported by the Box connector
+GET folder and file metadata with shared_link field -> 200,
+shared_link null.
+
+Meaning: creation is blocked by the connector. It is not proven
+unavailable on the free Box plan. A public view-only link must be
+created in the Box web UI by the account owner, then set as
+BOX_SHARED_LINK in evidence.py so the evidence page and README
+show it. No public Box link is claimed until then.
+
+Strongest alternative shipped: docs/evidence/box-objects.json
+exports folder and file IDs, Box SHA-1, sizes, timestamps, paths,
+and item status. SHA-1 and SHA-256 recomputed from downloaded
+bytes match Box metadata for the manifest and all three tiers.
+Evidence API and page publish the same fields live:
+https://still-valid-recipient-camjo.sprites.app/evidence
+https://still-valid-recipient-camjo.sprites.app/api/evidence
+
+Live verification without login, 2026-12-27: evidence page 200
+with See it in Box card, evidence API 200, manifest and tier
+sha1_matches_box true, demo 200, worker 302. Tests 35/35 local,
+worker, and recipient gateway.
+
+Honest limit: metadata export narrows trust, it does not replace
+seeing the objects in Box directly. That needs the shared link.
