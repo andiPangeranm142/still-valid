@@ -1,0 +1,46 @@
+Still Valid test evidence
+generated_at_utc: 2026-12-27T17:16:11.241692Z
+git_commit: 7177cba425c90d69fe3ace966ebb0bf4d19a07fe
+working_tree_dirty: False
+python: 3.12.3
+
+Held-out scenario configuration (tests/test_heldout.py):
+  seed: 20261226 (random.Random)
+  trials: 300 randomized policies, 1 to 4 tiers
+  thresholds_hours: sample of [6, 18, 40, 90, 200, 500, 1000]
+  cooling_off_hours: choice of [0, 2, 12, 36]
+  steps per trial: 5 to 40, advancing [1, 5, 13, 30, 100] hours
+  actions: 25% owner check-in, 10% replay/forgery attempts
+  invariant: zero false releases; audit and manifest verify
+
+unittest exit code: 0
+
+test_encrypt_roundtrip_and_tamper (test_core.TestPacketVault.test_encrypt_roundtrip_and_tamper) ... ok
+test_tier_released_gate (test_core.TestPacketVault.test_tier_released_gate) ... ok
+test_audit_chain (test_core.TestSilenceMachine.test_audit_chain) ... ok
+test_checkin_cancels_false_alarm (test_core.TestSilenceMachine.test_checkin_cancels_false_alarm) ... ok
+test_clock_rollback_cannot_release_or_erase (test_core.TestSilenceMachine.test_clock_rollback_cannot_release_or_erase) ... ok
+test_no_release_before_threshold_plus_cooling (test_core.TestSilenceMachine.test_no_release_before_threshold_plus_cooling) ... ok
+test_policy_validation (test_core.TestSilenceMachine.test_policy_validation) ... ok
+test_release_after_cooling_off (test_core.TestSilenceMachine.test_release_after_cooling_off) ... ok
+test_replay_refused (test_core.TestSilenceMachine.test_replay_refused) ... ok
+test_return_moment_snapshot_day_3_5 (test_core.TestSilenceMachine.test_return_moment_snapshot_day_3_5) ... ok
+test_simulation_owner_returns (test_core.TestSilenceMachine.test_simulation_owner_returns) ... ok
+test_simulation_timeline (test_core.TestSilenceMachine.test_simulation_timeline) ... ok
+test_synthetic_demo_needs_no_phrase (test_core.TestSilenceMachine.test_synthetic_demo_needs_no_phrase) ... ok
+test_tamper_detected (test_core.TestSilenceMachine.test_tamper_detected) ... ok
+test_timestamps_carry_explicit_utc (test_core.TestSilenceMachine.test_timestamps_carry_explicit_utc) ... ok
+test_wrong_phrase_and_future_client_clock_refused (test_core.TestSilenceMachine.test_wrong_phrase_and_future_client_clock_refused) ... ok
+test_checkin_at_exact_release_moment_wins (test_heldout.TestHeldOut.test_checkin_at_exact_release_moment_wins) ... ok
+test_randomized_no_false_release (test_heldout.TestHeldOut.test_randomized_no_false_release) ... ok
+test_zero_cooling_off_still_needs_threshold (test_heldout.TestHeldOut.test_zero_cooling_off_still_needs_threshold) ... ok
+test_checkpoint_survives_restart_and_catches_rewrite (test_recipient.TestCheckpoint.test_checkpoint_survives_restart_and_catches_rewrite) ... ok
+test_code_entropy_and_hash_only (test_recipient.TestRecipientGate.test_code_entropy_and_hash_only) ... ok
+test_expiry_and_unconfigured_refused (test_recipient.TestRecipientGate.test_expiry_and_unconfigured_refused) ... ok
+test_rate_limit_lockout_and_reset (test_recipient.TestRecipientGate.test_rate_limit_lockout_and_reset) ... ok
+test_tier_isolation (test_recipient.TestRecipientGate.test_tier_isolation) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 1.283s
+
+OK
