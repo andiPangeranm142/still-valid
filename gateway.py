@@ -131,8 +131,11 @@ async function load() {
     + esc(bf.folder_id) + '), sealed objects in '
     + esc(bf.sealed_folder_name) + ' (' + esc(bf.sealed_folder_id)
     + ')</p><p>' + esc(bf.contents) + '</p>'
-    + (bf.shared_link ? '<p><a href="' + esc(bf.shared_link)
-      + '">Open the Box folder directly, no login</a></p>'
+    + (bf.shared_link ? '<p>' + esc(bf.shared_link_status) + '</p>'
+      + '<p><a href="' + esc(bf.shared_link)
+      + '">Open the Box folder directly, no login</a>'
+      + '<br><span class="mono">' + esc(bf.shared_link)
+      + '</span></p>'
       : '<p>' + esc(bf.shared_link_status) + '</p>')
     + '<p><a href="' + esc(bf.metadata_export)
     + '">Box metadata export in the public repo</a></p></div>';

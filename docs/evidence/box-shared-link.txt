@@ -39,3 +39,13 @@ worker, and recipient gateway.
 
 Honest limit: metadata export narrows trust, it does not replace
 seeing the objects in Box directly. That needs the shared link.
+
+Update 2026-12-27T19:03Z: the owner created the public view-only
+shared link in the Box web UI. Anyone with the link can view and
+download, no password, no expiry, no login:
+https://app.box.com/s/a5ux7b5is8s8ibm0plva16tdat3b4ygt
+It is set as BOX_SHARED_LINK in evidence.py and shown on the
+evidence page See it in Box card and in the README. The sealed
+objects can now be seen directly in Box by anyone. Remaining
+honest limit: that the running worker is exactly the published
+code, and that a refusal truly happened before a Box call.

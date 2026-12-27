@@ -82,25 +82,24 @@ See DESIGN.md.
   folder and object metadata export (`docs/evidence/box-objects.json`):
   folder and file IDs, Box SHA-1 values that match the downloaded
   bytes, sizes, and timestamps. The folder holds synthetic
-  ciphertext and manifests only, scanned before any sharing. A
-  public view-only Box shared link would let anyone see the objects
-  in Box directly; creating one through the Sprites Box connector
-  is refused (403, endpoint not supported), so it still has to be
-  created in the Box web UI and no public Box link is claimed yet.
+  ciphertext and manifests only, scanned before any sharing. See
+  the objects in Box directly, view and download only, anyone with
+  the link, no password, no expiry, no login:
+  https://app.box.com/s/a5ux7b5is8s8ibm0plva16tdat3b4ygt
 - A daily automation wakes the worker, ticks the silence machine, and lets
   it sleep again. State lives in SQLite on the Sprite disk.
 
 ## Run it
 
 ```bash
-python3 -m unittest discover -s tests   # 34 tests, incl. held-out adversarial
+python3 -m unittest discover -s tests   # 35 tests, incl. held-out adversarial
 STILL_VALID_MODE=demo STILL_VALID_DB=/tmp/sv.db PORT=8080 python3 app.py
 ./deploy.sh                              # three Sprites + grant + automation + URLs
 ```
 
 ## Proof
 
-- 34 tests pass, including 300 randomized
+- 35 tests pass, including 300 randomized
   held-out scenarios with **0 false releases**, tamper detection, replay
   refusal, and clock-rollback handling.
 - The simulation in the UI runs the real state machine on a synthetic clock

@@ -28,9 +28,10 @@ def _sha1(data: bytes) -> str:
 # A public view-only shared link is the strongest outside proof that
 # the objects live in Box. Creating one through the Sprites Box
 # connector is refused (403, endpoint not supported, verified
-# 2026-12-27), so until the owner creates it in the Box web UI the
-# evidence surface publishes the full Box metadata export instead
-# and says so plainly. Set BOX_SHARED_LINK once it exists.
+# 2026-12-27), so the owner created it in the Box web UI: anyone
+# with the link can view and download, no password, no expiry.
+# The folder was scanned before sharing: synthetic ciphertext and
+# manifests only, no plaintext, no secret, no recipient code.
 BOX_FOLDER = {
     "name": "Still Valid",
     "folder_id": "451413191051",
@@ -42,7 +43,7 @@ BOX_FOLDER = {
                 "only; scanned before any sharing, no plaintext, "
                 "no secret, no recipient code, no personal data",
 }
-BOX_SHARED_LINK = None
+BOX_SHARED_LINK = "https://app.box.com/s/a5ux7b5is8s8ibm0plva16tdat3b4ygt"
 
 
 def _latest(entries, prefix):
@@ -89,12 +90,12 @@ DEPLOYMENT = {
         "retrieval_order_code": REPO + "/blob/master/app.py",
     },
     "honest_limit": "Configuration in the repo and the live service "
-                    "shape are inspectable. That the running worker "
-                    "binary is exactly this code, and that Box holds "
-                    "the objects rather than the worker serving copies, "
-                    "still rests on the operator. The hashes, anchor, "
-                    "and refusals below narrow that trust; they do not "
-                    "remove it.",
+                    "shape are inspectable, and the sealed objects can "
+                    "now be opened directly in Box through the public "
+                    "view-only shared link below. That the running "
+                    "worker is exactly the published code still rests "
+                    "on the operator. The hashes, anchor, and refusals "
+                    "below narrow that trust; they do not remove it.",
 }
 
 
@@ -265,15 +266,11 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
             BOX_FOLDER,
             shared_link=BOX_SHARED_LINK,
             shared_link_status=(
-                "public view-only link; open it to see the objects "
-                "in Box directly" if BOX_SHARED_LINK else
-                "not created yet: the Sprites Box connector refuses "
-                "shared-link creation (403 endpoint not supported, "
-                "verified 2026-12-27), so it must be created in "
-                "the Box web UI. Until then this surface publishes "
-                "the Box metadata export: file IDs, Box SHA-1, "
-                "sizes, and timestamps for every sealed object, "
-                "each SHA-1 matching the downloaded bytes."),
+                "public view-only link, anyone with the link, no "
+                "password, no expiry; open it to see and download "
+                "the objects in Box directly, no login"
+                if BOX_SHARED_LINK else
+                "not created yet"),
             metadata_export=REPO + "/blob/master/docs/evidence/"
                                    "box-objects.json"),
         "anchor": anchor_block,
@@ -289,6 +286,9 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
                        "not independent proof of it.",
         },
         "verify_yourself": [
+            "Open the Box shared link in box_folder.shared_link. The "
+            "sealed objects are there in Box itself, view and "
+            "download only, no login.",
             "Download the manifest file and each packet file below; "
             "they are the exact bytes stored in Box.",
             "SHA-256 the manifest file and compare with manifest.sha256. "

@@ -80,8 +80,13 @@ class TestEvidence(unittest.TestCase):
                             for t in summary["tiers"]))
         self.assertEqual(summary["box_folder"]["folder_id"],
                          "451413191051")
-        self.assertIsNone(summary["box_folder"]["shared_link"])
-        self.assertIn("403", summary["box_folder"]["shared_link_status"])
+        self.assertEqual(
+            summary["box_folder"]["shared_link"],
+            "https://app.box.com/s/a5ux7b5is8s8ibm0plva16tdat3b4ygt")
+        self.assertIn("view-only",
+                      summary["box_folder"]["shared_link_status"])
+        self.assertIn("no password",
+                      summary["box_folder"]["shared_link_status"])
         blob = json.dumps(summary)
         self.assertNotIn("secret body", blob)
         for name, raw in raw_files.values():

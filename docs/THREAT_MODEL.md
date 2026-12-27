@@ -44,19 +44,18 @@ against the worker, and we do not claim it is.
   does not remove trust in whoever runs the worker and the Box account.
 - Events after the last seal. They are only as trustworthy as the
   worker until the next checkpoint lands in Box.
-- Proof from the public surface alone. The evidence page, Box file
-  IDs, Box SHA-1 metadata export, hashes, repo anchor, deployment
-  shape, and refusal audit. A public view-only Box shared link is
-  the strongest outside proof; the Sprites Box connector refuses to
-  create one (403, endpoint not supported, verified 2026-12-27), so
-  until the owner creates it in the Box web UI, no public Box link
-  exists and none is claimed. The folder was scanned before any
-  sharing: synthetic ciphertext and manifests only.
-  narrow the trust, but they do not independently prove the objects
-  sit in Box rather than being served by the worker, that the running
-  worker is exactly the published code, or that a refusal truly
-  happened before a Box call. The audit log is worker-written. Those
-  remain operator claims, stated as such on the evidence page.
+- Proof from the public surface alone. The sealed objects can now
+  be seen directly in Box by anyone through the public view-only
+  shared link, anyone with the link, no password, no expiry:
+  https://app.box.com/s/a5ux7b5is8s8ibm0plva16tdat3b4ygt
+  The folder was scanned before sharing: synthetic ciphertext and
+  manifests only. Together with the evidence page, Box file IDs,
+  Box SHA-1 metadata export, hashes, repo anchor, deployment
+  shape, and refusal audit, that proves the objects sit in Box.
+  What it still does not prove: that the running worker is exactly
+  the published code, or that a refusal truly happened before a
+  Box call. The audit log is worker-written. Those remain operator
+  claims, stated as such on the evidence page.
 - The Box account itself. The connector can reach the whole account, so
   the account is dedicated to this project. Folder scope is an
   application boundary, not a credential boundary.
