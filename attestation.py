@@ -66,6 +66,33 @@ def _commit(root: str = ROOT) -> str:
     return commit
 
 
+def _verify_steps(source_commit) -> list:
+    """Exact reproduction path. The record is committed after the
+    source commit it attests, so the checker stays on master; a
+    checkout of source_commit would show the previous record."""
+    return [
+        "git clone " + REPO,
+        "cd still-valid",
+        "Stay on master. Do not check out source_commit "
+        + (source_commit or "<source_commit>")
+        + " to verify this record: the record itself is committed "
+        "in an evidence-only commit after that source commit, so "
+        "the source tree still carries the previous record. The "
+        "artifact files attested here are identical in both.",
+        "pip install -r requirements.lock",
+        "python3 docs/evidence/verify_evidence.py",
+        "python3 docs/evidence/verify_evidence.py --live",
+        "python3 -m unittest discover -s tests",
+        "Optional, inspect the attested source without leaving "
+        "master: git show "
+        + (source_commit or "<source_commit>") + ":gateway.py",
+        "Compare build_artifact.sha256 and "
+        "dependency_lockfile_sha256 with the live record at "
+        "https://still-valid-recipient-camjo.sprites.app"
+        "/api/evidence (attestation block).",
+    ]
+
+
 def _test_result(root: str = ROOT) -> dict:
     path = os.path.join(root, "docs", "evidence", "test-results.json")
     try:
@@ -116,17 +143,7 @@ def attestation(root: str = ROOT) -> dict:
                       "associated data binds tier and a fresh "
                       "per-instance packet identity",
         "tests": _test_result(root),
-        "verify": [
-            "git clone " + REPO,
-            "git checkout <source_commit>",
-            "pip install -r requirements.lock",
-            "python3 docs/evidence/verify_evidence.py",
-            "python3 -m unittest discover -s tests",
-            "Compare build_artifact.sha256 and "
-            "dependency_lockfile_sha256 with the live record at "
-            "https://still-valid-recipient-camjo.sprites.app"
-            "/api/evidence (attestation block).",
-        ],
+        "verify": _verify_steps(commit),
         "honest_limit": "This record binds the published source, "
                         "lockfile, artifact hash, deployments, and "
                         "test result to one release. That the running "
@@ -191,17 +208,7 @@ def write_record(source_commit: str, tests_run: int,
                       "associated data binds tier and a fresh "
                       "per-instance packet identity",
         "tests": test_result,
-        "verify": [
-            "git clone " + REPO,
-            "git checkout <source_commit>",
-            "pip install -r requirements.lock",
-            "python3 docs/evidence/verify_evidence.py",
-            "python3 -m unittest discover -s tests",
-            "Compare build_artifact.sha256 and "
-            "dependency_lockfile_sha256 with the live record at "
-            "https://still-valid-recipient-camjo.sprites.app"
-            "/api/evidence (attestation block).",
-        ],
+        "verify": _verify_steps(source_commit),
         "honest_limit": "This record binds the published source, "
                         "lockfile, artifact hash, deployments, and "
                         "test result to one release. That the running "

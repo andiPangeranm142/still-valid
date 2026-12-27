@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Judge-runnable verification for Still Valid. No network needed.
 
-Run from a public clone:
+Run from a public clone, staying on master (the attestation
+record is committed after the source commit it attests, so do
+not check out source_commit to verify the current record):
+    git clone https://github.com/andiPangeranm142/still-valid
+    cd still-valid
     pip install -r requirements.lock
     python3 docs/evidence/verify_evidence.py
 

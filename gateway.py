@@ -124,9 +124,19 @@ async function load() {
       + '<br>Live artifact matches record: <strong>'
       + at.live_artifact_matches_record + '</strong>'
       + '<br>Deployments ' + esc((at.deployments || []).map(d => d.sprite).join(', '))
-      + '</p><p>Reproduce from a public clone: '
-      + '<span class="mono">pip install -r requirements.lock &amp;&amp; '
-      + 'python3 docs/evidence/verify_evidence.py --live</span></p>' : '')
+      + '</p><p>Reproduce from a public clone. Stay on master: '
+      + 'the attestation record is committed after the source '
+      + 'commit it attests, so checking out the source commit '
+      + 'shows the previous record, not this one. The artifact '
+      + 'files are identical in both.</p>'
+      + '<p class="mono">git clone '
+      + 'https://github.com/andiPangeranm142/still-valid<br>'
+      + 'cd still-valid<br>'
+      + 'pip install -r requirements.lock<br>'
+      + 'python3 docs/evidence/verify_evidence.py --live</p>'
+      + '<p>To inspect the attested source itself: '
+      + '<span class="mono">git show ' + esc(at.source_commit)
+      + ':gateway.py</span></p>' : '')
     + '</div>'
     + '<div class="card"><h2>Summary</h2>'
     + '<p class="mono">Manifest root ' + esc(m.root_hash)
@@ -170,6 +180,9 @@ async function load() {
         + '<br>Box file ID ' + esc(p.box_file_id)
         + '<br>' + p.size_bytes + ' bytes, released at anchor: '
         + p.released_at_anchor + ', released now: ' + p.live_released
+        + '<br>Packet instance ' + esc(p.packet_instance_id || 'not recorded')
+        + '<br>Live packet instance ' + esc(p.live_packet_instance_id || 'not recorded')
+        + '<br>AAD binding ' + esc(p.aad_binding || 'not recorded')
         + '<br>SHA-256 ' + esc(p.sha256)
         + '<br>Live SHA-256 ' + esc(p.live_sha256)
         + '<br>File name: ' + yn(p.file_name_matches_live)
@@ -211,6 +224,8 @@ async function load() {
       + '<p class="mono">Box object ' + esc(p.file_name)
       + '<br>Box file ID ' + esc(p.file_id)
       + '<br>' + p.size_bytes + ' bytes, ' + esc(p.encryption)
+      + '<br>Packet instance ' + esc(p.packet_instance_id || 'not recorded')
+      + '<br>AAD binding ' + esc(p.aad_binding || 'not recorded')
       + '<br>SHA-256 ' + esc(p.sha256)
       + '<br>Matches manifest: ' + p.sha256_matches_manifest
       + '<br>Box SHA-1 ' + esc(p.box_sha1) + ' matches bytes: '

@@ -296,6 +296,11 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
                 "sha256": p.get("sha256"),
                 "size_bytes": p.get("size_bytes"),
                 "released_at_anchor": p.get("released_at_anchor"),
+                "packet_instance_id": p.get("packet_instance_id"),
+                "live_packet_instance_id":
+                    live.get("packet_instance_id"),
+                "aad_binding": p.get("aad_binding")
+                    or live.get("aad_binding"),
                 "live_file_name": live.get("file_name"),
                 "live_box_file_id": live.get("file_id"),
                 "live_sha256": live.get("sha256"),
@@ -415,6 +420,11 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
             "Open a packet file: it holds ciphertext only, no readable "
             "packet body. The manifest holds titles and hashes, "
             "never bodies.",
+            "Each packet card above names its packet instance and AAD "
+            "binding: the AEAD associated data binds tier and that "
+            "fresh per-instance identity, so a ciphertext moved to "
+            "another tier or instance will not open. The same fields "
+            "are in the packet envelope and the evidence API.",
             "Retrieve a released tier with its recipient code on the "
             "recipient page. The response carries item hashes; compare "
             "them with the manifest items for that tier here.",

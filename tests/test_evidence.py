@@ -118,7 +118,9 @@ class TestEvidence(unittest.TestCase):
                          "sha256": hashlib.sha256(
                              files[f"packet-{i}"]).hexdigest(),
                          "size_bytes": len(files[f"packet-{i}"]),
-                         "released_at_anchor": i == 0}
+                         "released_at_anchor": i == 0,
+                         "packet_instance_id": f"pkt-{i}",
+                         "aad_binding": "tier and packet instance"}
                         for i in range(3)],
             "evidence_url": "https://example.invalid/evidence",
             "anchor_commit": "c" * 40,
@@ -170,6 +172,8 @@ class TestEvidence(unittest.TestCase):
             self.assertTrue(p["file_name_matches_live"])
             self.assertTrue(p["box_file_id_matches_live"])
             self.assertTrue(p["size_bytes_matches_live"])
+            self.assertEqual(p["aad_binding"],
+                             "tier and packet instance")
         sprites = {s["name"]: s
                    for s in summary["deployment"]["sprites"]}
         self.assertTrue(sprites["still-valid-worker"]["box_connector"])
@@ -232,6 +236,10 @@ class TestGatewayEvidenceProxy(unittest.TestCase):
             self.assertIn("Manifest root (anchored)", page)
             self.assertIn("vs public anchor", page)
             self.assertIn("GitHub is optional", page)
+            self.assertIn("Packet instance", page)
+            self.assertIn("AAD binding", page)
+            self.assertIn("Stay on master", page)
+            self.assertIn("cd still-valid", page)
             with urllib.request.urlopen(base + "/") as resp:
                 home = resp.read().decode()
             self.assertIn('type="password"', home)

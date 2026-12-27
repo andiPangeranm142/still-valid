@@ -109,10 +109,21 @@ root, ciphertext hashes, Box object ids, the five outside
 authorization cases, and the audit rejection record.
 
 ```bash
+git clone https://github.com/andiPangeranm142/still-valid
+cd still-valid
 pip install -r requirements.lock
 python3 docs/evidence/verify_evidence.py          # offline checks
 python3 docs/evidence/verify_evidence.py --live   # plus live API
 ```
+
+Stay on master when verifying. The attestation record names a
+`source_commit`, and the record itself is committed in an
+evidence-only commit after that source commit, so checking out
+`source_commit` shows the previous record, not the current one.
+The attested artifact files are identical in both trees, which is
+what the verifier recomputes. To inspect the attested source
+without leaving master, use `git show <source_commit>:gateway.py`
+with the full hash from the record.
 
 ## Proof
 
