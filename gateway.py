@@ -113,13 +113,57 @@ async function load() {
     + '<br>Hash chain valid: ' + m.hash_chain_valid + '</p>'
     + '<p><a href="/api/evidence">Evidence API (JSON)</a> | '
     + '<a href="/api/evidence/manifest">Download manifest file from Box</a></p>'
-    + (a.anchor_file ? '<p>Anchored in the public repo at '
-      + esc(a.anchored_at_iso) + ' UTC. Root matches live: '
-      + a.root_matches_live + ', packets match live: '
-      + a.packets_match_live + '.<br><a href="' + esc(a.anchor_file)
-      + '">Anchor file</a> | <a href="' + esc(a.anchor_history)
-      + '">Anchor commit history</a></p>' : '')
+    + (a.anchored_at_iso ? '<p>Anchored ' + esc(a.anchored_at_iso)
+      + ' UTC. Every anchored value is shown in full in the anchor '
+      + 'card below, with its live value and match status. '
+      + 'All match live: <strong>' + a.all_match_live
+      + '</strong>.</p>' : '')
     + '</div>';
+  if (a.anchored_at_iso) {
+    const yn = v => v ? '<span class="ok">MATCH</span>'
+      : '<span class="bad">MISMATCH</span>';
+    const am = a.manifest || {};
+    html += '<div class="card"><h2>Public anchor, shown in full</h2>'
+      + '<p>' + esc(a.note) + '</p>'
+      + '<p class="mono">Anchored at ' + esc(a.anchored_at_iso) + ' '
+      + esc(a.timezone || 'UTC')
+      + '<br>Anchor commit ' + esc(a.anchor_commit)
+      + '<br>Commit time ' + esc(a.anchor_commit_at_iso) + ' UTC'
+      + '<br>All anchored values match live: ' + yn(a.all_match_live)
+      + '</p>'
+      + '<p class="mono">Manifest root (anchored)<br>' + esc(a.manifest_root)
+      + '<br>Manifest root (live)<br>' + esc(a.live_manifest_root)
+      + '<br>Root: ' + yn(a.root_matches_live) + '</p>'
+      + '<p class="mono">Manifest file (anchored) ' + esc(am.file_name)
+      + '<br>Box file ID ' + esc(am.box_file_id)
+      + '<br>' + am.size_bytes + ' bytes'
+      + '<br>SHA-256 ' + esc(am.sha256)
+      + '<br>Live SHA-256 ' + esc(am.live_sha256)
+      + '<br>File name: ' + yn(am.file_name_matches_live)
+      + ' | Box file ID: ' + yn(am.box_file_id_matches_live)
+      + ' | SHA-256: ' + yn(am.sha256_matches_live)
+      + ' | Size: ' + yn(am.size_bytes_matches_live)
+      + '<br>Manifest overall: ' + yn(am.matches_live) + '</p>'
+      + (a.packets || []).map(p => '<p class="mono">Tier '
+        + p.tier_index + ' packet (anchored) ' + esc(p.file_name)
+        + '<br>Box file ID ' + esc(p.box_file_id)
+        + '<br>' + p.size_bytes + ' bytes, released at anchor: '
+        + p.released_at_anchor + ', released now: ' + p.live_released
+        + '<br>SHA-256 ' + esc(p.sha256)
+        + '<br>Live SHA-256 ' + esc(p.live_sha256)
+        + '<br>File name: ' + yn(p.file_name_matches_live)
+        + ' | Box file ID: ' + yn(p.box_file_id_matches_live)
+        + ' | SHA-256: ' + yn(p.sha256_matches_live)
+        + ' | Size: ' + yn(p.size_bytes_matches_live)
+        + '<br>Tier ' + p.tier_index + ' overall: '
+        + yn(p.matches_live) + '</p>').join('')
+      + '<p>You can verify every value above against the live cards '
+      + 'and downloads on this page. GitHub is optional: '
+      + '<a href="' + esc(a.anchor_commit_url) + '">anchor commit</a>'
+      + ' | <a href="' + esc(a.anchor_file) + '">anchor file</a>'
+      + ' | <a href="' + esc(a.anchor_history)
+      + '">anchor commit history</a></p></div>';
+  }
   html += '<div class="card"><h2>Manifest in Box</h2>'
     + '<p class="mono">' + esc(m.file_name) + '<br>Box file ID ' + esc(m.file_id)
     + '<br>' + m.size_bytes + ' bytes<br>SHA-256 ' + esc(m.sha256)
@@ -206,6 +250,19 @@ document.getElementById('verify').onclick = async () => {
     await check('tier ' + t.tier_index + ' packet file',
       t.packet_file.download_path,
       t.packet_file.sha256_declared_in_manifest);
+  }
+  const a = evidence.anchor || {};
+  if (a.manifest) {
+    await check('manifest file vs public anchor',
+      '/api/evidence/manifest', a.manifest.sha256);
+    for (const p of a.packets || []) {
+      await check('tier ' + p.tier_index + ' packet file vs public anchor',
+        '/api/evidence/packet/' + p.tier_index, p.sha256);
+    }
+    lines.push((a.root_matches_live ? 'MATCH  ' : 'MISMATCH  ')
+      + 'manifest root vs public anchor'
+      + '\\n  anchored root ' + a.manifest_root
+      + '\\n  live root     ' + a.live_manifest_root);
   }
   lines.push('Then retrieve a released tier on the recipient page and '
     + 'compare its item hashes and manifest root with the cards above.');

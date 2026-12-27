@@ -215,25 +215,97 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
                 "hash": e.get("hash")})
     anchor_block = None
     if anchor:
+        # Publish the anchor in full, not only a match summary, so an
+        # outside checker can verify every anchored value against the
+        # live Box objects on this page alone, without opening GitHub.
+        am = anchor.get("manifest") or {}
+        live_manifest_sha = _sha256(manifest_raw)
+        anchor_manifest = {
+            "file_name": am.get("file_name"),
+            "box_file_id": am.get("box_file_id"),
+            "sha256": am.get("sha256"),
+            "size_bytes": am.get("size_bytes"),
+            "live_file_name": manifest_entry["name"],
+            "live_box_file_id": manifest_entry["id"],
+            "live_sha256": live_manifest_sha,
+            "live_size_bytes": len(manifest_raw),
+            "file_name_matches_live":
+                am.get("file_name") == manifest_entry["name"],
+            "box_file_id_matches_live":
+                am.get("box_file_id") == manifest_entry["id"],
+            "sha256_matches_live": am.get("sha256") == live_manifest_sha,
+            "size_bytes_matches_live":
+                am.get("size_bytes") == len(manifest_raw),
+        }
+        anchor_manifest["matches_live"] = all(
+            anchor_manifest[k] for k in (
+                "file_name_matches_live", "box_file_id_matches_live",
+                "sha256_matches_live", "size_bytes_matches_live"))
+        anchor_packets = []
+        for p in anchor.get("packets", []):
+            tier = next((t for t in tiers
+                         if t["tier_index"] == p.get("tier_index")), None)
+            live = (tier or {}).get("packet_file") or {}
+            item = {
+                "tier_index": p.get("tier_index"),
+                "file_name": p.get("file_name"),
+                "box_file_id": p.get("box_file_id"),
+                "sha256": p.get("sha256"),
+                "size_bytes": p.get("size_bytes"),
+                "released_at_anchor": p.get("released_at_anchor"),
+                "live_file_name": live.get("file_name"),
+                "live_box_file_id": live.get("file_id"),
+                "live_sha256": live.get("sha256"),
+                "live_size_bytes": live.get("size_bytes"),
+                "live_released": (tier or {}).get("released"),
+                "file_name_matches_live":
+                    p.get("file_name") == live.get("file_name"),
+                "box_file_id_matches_live":
+                    p.get("box_file_id") == live.get("file_id"),
+                "sha256_matches_live":
+                    p.get("sha256") == live.get("sha256"),
+                "size_bytes_matches_live":
+                    p.get("size_bytes") == live.get("size_bytes"),
+            }
+            item["matches_live"] = all(
+                item[k] for k in (
+                    "file_name_matches_live", "box_file_id_matches_live",
+                    "sha256_matches_live", "size_bytes_matches_live"))
+            anchor_packets.append(item)
+        root_matches = anchor.get("manifest_root") == manifest.get(
+            "root_hash")
         anchor_block = {
+            "product": anchor.get("product"),
+            "synthetic": anchor.get("synthetic"),
+            "note": anchor.get("note"),
             "anchored_at_iso": anchor.get("anchored_at_iso"),
+            "timezone": anchor.get("timezone"),
             "manifest_root": anchor.get("manifest_root"),
-            "root_matches_live": anchor.get("manifest_root")
-            == manifest.get("root_hash"),
+            "live_manifest_root": manifest.get("root_hash"),
+            "root_matches_live": root_matches,
+            "manifest": anchor_manifest,
             "manifest_sha256_matches_live":
-                (anchor.get("manifest") or {}).get("sha256")
-                == _sha256(manifest_raw),
-            "packets_match_live": all(
-                any(t["packet_file"] and
-                    t["packet_file"]["sha256"] == p.get("sha256") and
-                    t["packet_file"]["file_id"] == p.get("box_file_id")
-                    for t in tiers)
-                for p in anchor.get("packets", [])),
+                anchor_manifest["sha256_matches_live"],
+            "packets": anchor_packets,
+            "packets_match_live": bool(anchor_packets) and all(
+                p["matches_live"] for p in anchor_packets),
+            "all_match_live": bool(
+                root_matches and anchor_manifest["matches_live"]
+                and anchor_packets
+                and all(p["matches_live"] for p in anchor_packets)),
+            "evidence_url": anchor.get("evidence_url"),
+            "anchor_commit": anchor.get("anchor_commit"),
+            "anchor_commit_at_iso": anchor.get("anchor_commit_at_iso"),
+            "anchor_commit_url": anchor.get("anchor_commit_url"),
             "anchor_file": REPO + "/blob/master/docs/evidence/ANCHOR.json",
             "anchor_history": anchor.get("anchor_history"),
-            "meaning": "root and Box object hashes committed to the "
-                       "public repo at anchored_at_iso; compare with "
-                       "the live values here",
+            "meaning": "the full anchor is shown here: root, manifest "
+                       "hash, and every packet hash as committed to "
+                       "the public repo at anchored_at_iso, each with "
+                       "its live value and match status, so it can be "
+                       "verified on this page without opening GitHub; "
+                       "the commit link is there for anyone who wants "
+                       "the timestamped public record itself",
         }
     summary = {
         "ok": True,

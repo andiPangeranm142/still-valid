@@ -100,14 +100,30 @@ class TestEvidence(unittest.TestCase):
         files["manifest-1"] = json.dumps(doc, indent=2,
                                          sort_keys=True).encode()
         anchor = {
+            "product": "Still Valid", "synthetic": True,
+            "note": "anchor note",
             "anchored_at_iso": "2026-12-27T18:52:57Z",
+            "timezone": "UTC",
             "manifest_root": "a" * 64,
-            "manifest": {"sha256": hashlib.sha256(
-                files["manifest-1"]).hexdigest()},
-            "packets": [{"tier_index": i, "box_file_id": f"packet-{i}",
+            "manifest": {
+                "file_name": "sealed-manifest-0123456789ab.json",
+                "box_file_id": "manifest-1",
+                "sha256": hashlib.sha256(files["manifest-1"]).hexdigest(),
+                "size_bytes": len(files["manifest-1"])},
+            "packets": [{"tier_index": i,
+                         "file_name": next(
+                             e["name"] for e in entries
+                             if e["id"] == f"packet-{i}"),
+                         "box_file_id": f"packet-{i}",
                          "sha256": hashlib.sha256(
-                             files[f"packet-{i}"]).hexdigest()}
+                             files[f"packet-{i}"]).hexdigest(),
+                         "size_bytes": len(files[f"packet-{i}"]),
+                         "released_at_anchor": i == 0}
                         for i in range(3)],
+            "evidence_url": "https://example.invalid/evidence",
+            "anchor_commit": "c" * 40,
+            "anchor_commit_at_iso": "2026-12-27T18:54:07Z",
+            "anchor_commit_url": "https://example.invalid/commit",
             "anchor_history": "https://example.invalid/commits",
         }
         audit = [{"at_iso": "2026-12-27T18:30:00Z",
@@ -130,6 +146,30 @@ class TestEvidence(unittest.TestCase):
         self.assertTrue(summary["anchor"]["packets_match_live"])
         self.assertTrue(
             summary["anchor"]["manifest_sha256_matches_live"])
+        # The anchor is published in full, verifiable without GitHub.
+        block = summary["anchor"]
+        self.assertEqual(block["anchored_at_iso"],
+                         "2026-12-27T18:52:57Z")
+        self.assertEqual(block["manifest_root"], "a" * 64)
+        self.assertEqual(block["live_manifest_root"], "a" * 64)
+        self.assertEqual(block["anchor_commit"], "c" * 40)
+        self.assertEqual(block["anchor_commit_url"],
+                         "https://example.invalid/commit")
+        self.assertTrue(block["all_match_live"])
+        am = block["manifest"]
+        self.assertEqual(am["sha256"], am["live_sha256"])
+        self.assertTrue(am["matches_live"])
+        self.assertTrue(am["file_name_matches_live"])
+        self.assertTrue(am["box_file_id_matches_live"])
+        self.assertTrue(am["size_bytes_matches_live"])
+        self.assertEqual(len(block["packets"]), 3)
+        for p in block["packets"]:
+            self.assertEqual(p["sha256"], p["live_sha256"])
+            self.assertTrue(p["matches_live"])
+            self.assertTrue(p["sha256_matches_live"])
+            self.assertTrue(p["file_name_matches_live"])
+            self.assertTrue(p["box_file_id_matches_live"])
+            self.assertTrue(p["size_bytes_matches_live"])
         sprites = {s["name"]: s
                    for s in summary["deployment"]["sprites"]}
         self.assertTrue(sprites["still-valid-worker"]["box_connector"])
@@ -188,6 +228,10 @@ class TestGatewayEvidenceProxy(unittest.TestCase):
             self.assertIn("Who can reach Box", page)
             self.assertIn("Refusals before Box", page)
             self.assertIn("See it in Box", page)
+            self.assertIn("Public anchor, shown in full", page)
+            self.assertIn("Manifest root (anchored)", page)
+            self.assertIn("vs public anchor", page)
+            self.assertIn("GitHub is optional", page)
             with urllib.request.urlopen(base + "/") as resp:
                 home = resp.read().decode()
             self.assertIn('type="password"', home)

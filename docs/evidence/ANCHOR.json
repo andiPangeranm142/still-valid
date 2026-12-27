@@ -38,5 +38,8 @@
     }
   ],
   "evidence_url": "https://still-valid-recipient-camjo.sprites.app/evidence",
+  "anchor_commit": "cee6a72299e2d0a5cf39c71659a3b0456b9d3281",
+  "anchor_commit_at_iso": "2026-12-27T18:54:07Z",
+  "anchor_commit_url": "https://github.com/andiPangeranm142/still-valid/commit/cee6a72299e2d0a5cf39c71659a3b0456b9d3281",
   "anchor_history": "https://github.com/andiPangeranm142/still-valid/commits/master/docs/evidence/ANCHOR.json"
 }
