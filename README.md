@@ -8,6 +8,7 @@ people you trust, in stages, each after a cooling-off window one check-in
 can cancel.
 
 Live demo: https://still-valid-demo-camjo.sprites.app
+Source: https://github.com/andiPangeranm142/still-valid
 
 Fly.io Hack-mas 2026. Deterministic, no LLM, no paid services, Python
 standard library only. The interface is a vigil: a dark stage, one glowing
