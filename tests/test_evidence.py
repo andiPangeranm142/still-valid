@@ -87,6 +87,15 @@ class TestEvidence(unittest.TestCase):
                       summary["box_folder"]["shared_link_status"])
         self.assertIn("no password",
                       summary["box_folder"]["shared_link_status"])
+        identity = summary["release_identity"]
+        self.assertEqual(identity["deploy_release_id"],
+                         summary["release"]["deploy_release_id"])
+        self.assertEqual(identity["attestation_release_id"],
+                         summary["attestation"]["release_id"])
+        self.assertIn("Two ids, one artifact",
+                      identity["why_two_ids"])
+        self.assertIn("evidence-only commit",
+                      identity["why_two_ids"])
         blob = json.dumps(summary)
         self.assertNotIn("secret body", blob)
         for name, raw in raw_files.values():
@@ -240,6 +249,10 @@ class TestGatewayEvidenceProxy(unittest.TestCase):
             self.assertIn("AAD binding", page)
             self.assertIn("Stay on master", page)
             self.assertIn("cd still-valid", page)
+            self.assertIn("two ids, one artifact", page)
+            self.assertIn("Deploy id", page)
+            self.assertIn("Attested source commit", page)
+            self.assertIn("Same build artifact", page)
             with urllib.request.urlopen(base + "/") as resp:
                 home = resp.read().decode()
             self.assertIn('type="password"', home)

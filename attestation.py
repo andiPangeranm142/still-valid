@@ -113,9 +113,23 @@ def attestation(root: str = ROOT) -> dict:
             record = json.load(fh)
         live_hash = artifact_sha256(root)
         if (record.get("build_artifact") or {}).get("sha256") == live_hash:
+            deployed = _commit(root) or None
             record["live_artifact_sha256"] = live_hash
             record["live_artifact_matches_record"] = True
-            record["deployed_commit"] = _commit(root) or None
+            record["deployed_commit"] = deployed
+            record["deploy_commit"] = deployed
+            record["deploy_release_id"] = (
+                "sv-" + deployed[:7] if deployed else "unrecorded")
+            record["attested_source_commit"] = record.get(
+                "source_commit")
+            record["identity_note"] = (
+                "release_id names the attested source commit. "
+                "deploy_release_id names git HEAD at bundle time, "
+                "which is the evidence-only commit that committed "
+                "this record on top of the source commit. The ids "
+                "differ, the bundled artifact does not: "
+                "live_artifact_matches_record and the artifact "
+                "SHA-256 are the deciding check.")
             return record
     except (OSError, ValueError, KeyError):
         pass
@@ -124,6 +138,16 @@ def attestation(root: str = ROOT) -> dict:
         "product": "Still Valid",
         "synthetic_proof_instance": True,
         "release_id": "sv-" + commit[:7] if commit else "unrecorded",
+        "deploy_release_id":
+            "sv-" + commit[:7] if commit else "unrecorded",
+        "deploy_commit": commit or None,
+        "attested_source_commit": commit or None,
+        "identity_note": "release_id names the attested source "
+                         "commit; deploy_release_id names git HEAD "
+                         "at bundle time and may be the later "
+                         "evidence-only commit that committed this "
+                         "record. Judge by the artifact SHA-256 "
+                         "match, not by the ids alone.",
         "source_commit": commit or None,
         "source_commit_url": (REPO + "/commit/" + commit) if commit else None,
         "repository": REPO,
@@ -189,6 +213,14 @@ def write_record(source_commit: str, tests_run: int,
         "product": "Still Valid",
         "synthetic_proof_instance": True,
         "release_id": "sv-" + source_commit[:7],
+        "attested_source_commit": source_commit,
+        "identity_note": "release_id names this attested source "
+                         "commit. A deploy bundled from HEAD after "
+                         "this record is committed will show a "
+                         "different deploy_release_id (the "
+                         "evidence-only record commit) for the same "
+                         "bundled artifact; the artifact SHA-256 "
+                         "match is the deciding check.",
         "source_commit": source_commit,
         "source_commit_url": REPO + "/commit/" + source_commit,
         "repository": REPO,

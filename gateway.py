@@ -109,11 +109,26 @@ async function load() {
   const a = evidence.anchor || {};
   const r = evidence.release || {};
   const at = evidence.attestation || {};
-  let html = '<div class="card"><h2>Release</h2>'
-    + '<p class="mono">Release ' + esc(r.release_id || 'unrecorded')
-    + '<br>Commit ' + (r.commit_url
-        ? '<a href="' + esc(r.commit_url) + '">' + esc(r.commit) + '</a>'
+  const rid = evidence.release_identity || {};
+  let html = '<div class="card"><h2>Release identity: two ids, one artifact</h2>'
+    + '<p>Two release ids appear here and that alone is not a '
+    + 'mismatch. The <strong>deploy id</strong> names git HEAD when '
+    + 'the Sprites were bundled. The <strong>attestation id</strong> '
+    + 'names the source commit whose bundled artifact files were '
+    + 'tested and attested. They differ because the attestation '
+    + 'record is committed in an evidence-only commit on top of '
+    + 'the attested source commit, and the deploy is bundled from '
+    + 'that later HEAD. That commit changes evidence records only, '
+    + 'not the bundled source. The artifact SHA-256 match below '
+    + 'is the deciding check: when it matches, both ids describe '
+    + 'the same build artifact.</p>'
+    + '<p class="mono">Deploy id ' + esc(rid.deploy_release_id || r.release_id || 'unrecorded')
+    + '<br>Deploy commit ' + (r.commit_url
+        ? '<a href="' + esc(r.commit_url) + '">' + esc(rid.deploy_commit || r.commit) + '</a>'
         : 'unrecorded')
+    + '<br>Attestation id ' + esc(rid.attestation_release_id || at.release_id || 'unrecorded')
+    + '<br>Attested source commit ' + esc(rid.attested_source_commit || at.source_commit || 'unrecorded')
+    + '<br>Same build artifact: <strong>' + rid.same_build_artifact + '</strong>'
     + '<br>Encryption ' + esc(r.encryption || '')
     + ' · Tests ' + esc(r.tests)
     + '<br>Sprites ' + esc((r.sprites || []).join(', ')) + '</p>'

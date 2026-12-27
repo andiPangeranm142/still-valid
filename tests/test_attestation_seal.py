@@ -63,6 +63,9 @@ class AttestationTest(unittest.TestCase):
     def test_record_is_complete_and_reproducible(self):
         rec = attestation.attestation()
         self.assertTrue(rec["release_id"].startswith("sv-"))
+        self.assertEqual(rec["attested_source_commit"],
+                         rec["source_commit"])
+        self.assertIn("artifact SHA-256", rec["identity_note"])
         self.assertEqual(len(rec["dependency_lockfile_sha256"]), 64)
         self.assertEqual(len(rec["build_artifact"]["sha256"]), 64)
         self.assertEqual(

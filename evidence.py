@@ -74,14 +74,64 @@ def _release():
         pass
     return {
         "release_id": "sv-" + commit[:7] if commit else "unrecorded",
+        "deploy_release_id":
+            "sv-" + commit[:7] if commit else "unrecorded",
         "commit": commit or None,
+        "deploy_commit": commit or None,
         "commit_url": (REPO + "/commit/" + commit) if commit else None,
         "encryption": "ChaCha20-Poly1305",
         "tests": 42,
         "sprites": ["still-valid-demo", "still-valid-recipient",
                     "still-valid-worker"],
-        "note": "commit of the deployed build, written by deploy.sh "
-                "from git HEAD at bundle time",
+        "note": "deploy identity only: git HEAD written by deploy.sh "
+                "at bundle time. This is not the attested source "
+                "commit; see release_identity for why the two ids "
+                "differ and how to tell they are the same artifact.",
+    }
+
+
+def _release_identity(release, attestation):
+    """Explain the two release ids on this surface, explicitly.
+
+    The deploy id names git HEAD at bundle time. The attestation id
+    names the source commit whose bundled artifact files were tested
+    and attested. The attestation record itself is committed in an
+    evidence-only commit on top of that source commit, so a deploy
+    from HEAD carries the later commit while the bundled source is
+    unchanged. The build artifact hash is the deciding check: when
+    live_artifact_matches_record is true, both ids describe the
+    same artifact; when it is not, treat the mismatch as real.
+    """
+    artifact = (attestation.get("build_artifact") or {}).get("sha256")
+    live = attestation.get("live_artifact_sha256")
+    return {
+        "deploy_release_id": release.get("deploy_release_id"),
+        "deploy_commit": release.get("deploy_commit"),
+        "attestation_release_id": attestation.get("release_id"),
+        "attested_source_commit": attestation.get("source_commit"),
+        "ids_differ": release.get("deploy_commit")
+                      != attestation.get("source_commit"),
+        "build_artifact_sha256": artifact,
+        "live_artifact_sha256": live,
+        "same_build_artifact":
+            attestation.get("live_artifact_matches_record"),
+        "why_two_ids": "Two ids, one artifact. The deploy id "
+                       "(release.deploy_release_id) names git HEAD "
+                       "when deploy.sh bundled the Sprites. The "
+                       "attestation id (attestation.release_id) "
+                       "names the source commit whose bundled "
+                       "artifact files were tested and attested. "
+                       "They differ because the attestation record "
+                       "is committed in an evidence-only commit on "
+                       "top of the attested source commit, and the "
+                       "deploy is bundled from that later HEAD. "
+                       "That commit changes evidence records only, "
+                       "not the bundled source files. Do not judge "
+                       "by the ids alone: same_build_artifact and "
+                       "the artifact SHA-256 values above are the "
+                       "deciding check. When they match, both ids "
+                       "describe the same build artifact; when "
+                       "they do not, treat it as a real mismatch.",
     }
 
 # Deployment facts an outside checker can inspect in the public repo.
@@ -355,6 +405,8 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
                        "the commit link is there for anyone who wants "
                        "the timestamped public record itself",
         }
+    release = _release()
+    attestation = _attestation()
     summary = {
         "ok": True,
         "synthetic": True,
@@ -395,8 +447,9 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
                                    "box-objects.json"),
         "anchor": anchor_block,
         "deployment": DEPLOYMENT,
-        "release": _release(),
-        "attestation": _attestation(),
+        "release": release,
+        "attestation": attestation,
+        "release_identity": _release_identity(release, attestation),
         "retrieval_audit": {
             "audit_chain_valid": audit_valid,
             "recent_events": refusals[-10:],
@@ -430,6 +483,10 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
             "them with the manifest items for that tier here.",
             "A tier that has not released, and a wrong code, are "
             "refused before Box is touched.",
+            "Two release ids appear above and they are not a "
+            "mismatch by themselves: release_identity explains "
+            "deploy commit versus attested source commit. The "
+            "artifact SHA-256 match is the deciding check.",
         ],
     }
     return summary, files
