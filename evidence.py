@@ -58,10 +58,10 @@ DEPLOYMENT = {
                    "service and nothing else on the worker",
     },
     "inspect_in_repo": {
-        "deploy_script": REPO + "/blob/main/deploy.sh",
-        "gateway_code": REPO + "/blob/main/gateway.py",
-        "retrieve_service_code": REPO + "/blob/main/retrieve_service.py",
-        "retrieval_order_code": REPO + "/blob/main/app.py",
+        "deploy_script": REPO + "/blob/master/deploy.sh",
+        "gateway_code": REPO + "/blob/master/gateway.py",
+        "retrieve_service_code": REPO + "/blob/master/retrieve_service.py",
+        "retrieval_order_code": REPO + "/blob/master/app.py",
     },
     "honest_limit": "Configuration in the repo and the live service "
                     "shape are inspectable. That the running worker "
@@ -179,7 +179,7 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
                     t["packet_file"]["file_id"] == p.get("box_file_id")
                     for t in tiers)
                 for p in anchor.get("packets", [])),
-            "anchor_file": REPO + "/blob/main/docs/evidence/ANCHOR.json",
+            "anchor_file": REPO + "/blob/master/docs/evidence/ANCHOR.json",
             "anchor_history": anchor.get("anchor_history"),
             "meaning": "root and Box object hashes committed to the "
                        "public repo at anchored_at_iso; compare with "
