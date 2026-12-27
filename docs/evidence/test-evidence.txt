@@ -1,6 +1,6 @@
 Still Valid test evidence
-generated_at_utc: 2026-12-27T18:05:05.879039Z
-git_commit: 6e677947f5a87026faf5d9dbe7ef120ef6016819
+generated_at_utc: 2026-12-27T18:05:16.892779Z
+git_commit: e9c5a7a669517f7a51311466f2a0c8344f4235ec
 working_tree_dirty: False
 python: 3.12.3
 
@@ -45,6 +45,6 @@ test_tier_isolation_and_release_days (test_recipient.TestRehearsalRetrieve.test_
 test_wrong_code_refused_after_release (test_recipient.TestRehearsalRetrieve.test_wrong_code_refused_after_release) ... ok
 
 ----------------------------------------------------------------------
-Ran 28 tests in 1.212s
+Ran 28 tests in 1.499s
 
 OK
