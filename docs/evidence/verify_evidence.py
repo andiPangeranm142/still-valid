@@ -93,8 +93,21 @@ def main() -> int:
         import urllib.request
         url = ("https://still-valid-recipient-camjo.sprites.app"
                "/api/evidence")
-        with urllib.request.urlopen(url, timeout=30) as resp:
-            live = json.load(resp)
+        live = None
+        for _ in range(3):
+            try:
+                req = urllib.request.Request(url, headers={
+                    "Accept-Encoding": "identity",
+                    "User-Agent": "still-valid-verify/1"})
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    live = json.loads(resp.read())
+                break
+            except Exception:
+                continue
+        if live is None:
+            check("live evidence API reachable", False)
+            print("RESULT: FAILURES")
+            return 1
         check("live manifest root matches anchor",
               live["manifest"]["root_hash"] == anchor["manifest_root"])
         live_att = live.get("attestation") or {}
