@@ -154,3 +154,28 @@ class TestSilenceMachine(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPacketVault(unittest.TestCase):
+    def test_encrypt_roundtrip_and_tamper(self):
+        from core import encrypt_packet, decrypt_packet
+        key = bytes(range(32))
+        blob = encrypt_packet(key, b"synthetic packet body", b"tier:1")
+        self.assertNotIn("synthetic", blob["ciphertext"])
+        self.assertEqual(decrypt_packet(key, blob, b"tier:1"),
+                         b"synthetic packet body")
+        bad = dict(blob)
+        raw = bytearray(__import__("base64").b64decode(blob["ciphertext"]))
+        raw[0] ^= 1
+        bad["ciphertext"] = __import__("base64").b64encode(bytes(raw)).decode()
+        with self.assertRaises(ValueError):
+            decrypt_packet(key, bad, b"tier:1")
+        with self.assertRaises(ValueError):
+            decrypt_packet(bytes(range(32, 64)), blob, b"tier:1")
+        with self.assertRaises(ValueError):
+            decrypt_packet(key, blob, b"tier:2")
+
+    def test_tier_released_gate(self):
+        sv = StillValid(":memory:", synthetic=True)
+        self.assertFalse(sv.tier_released(0))
+        self.assertFalse(sv.tier_released(99))

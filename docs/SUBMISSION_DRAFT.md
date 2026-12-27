@@ -16,11 +16,11 @@ opens before its time.
 
 It runs as two Sprites with one codebase. The public demo is synthetic and
 restricted from Box by connector policy. The private worker is the only
-Sprite allowed to use the Box connector; it seals the packet manifest into
-Box through the gateway and reads it back to verify the hash, while the Box
+Sprite allowed to use the Box connector; it encrypts each tier packet, stores ciphertext and manifest in
+Box through the gateway, reads them back to verify hash and decryption, while the Box
 token never enters a Sprite. A daily automation wakes the worker, ticks the
 silence machine, and lets it sleep. Deterministic, no LLM, no paid services.
-17 tests pass, including 300 randomized held-out scenarios with zero false
+19 tests pass, including 300 randomized held-out scenarios with zero false
 releases.
 
 ## Links to fill at submit time
@@ -35,5 +35,7 @@ releases.
   trusted person is contacted.
 - The Box connector can reach the whole Box account, so the account is
   dedicated to this project and code only touches the Still Valid folders.
-- Packet bodies stay sealed in the Sprite until a tier releases; Box holds
-  the sealed manifest and proof, not plaintext contents.
+- Packet bodies are encrypted on the worker and stored as ciphertext in
+  Box beside the hash-chained manifest; Box never holds plaintext. After a
+  tier releases, the recipient retrieves with a recipient code and the
+  worker decrypts the Box ciphertext.

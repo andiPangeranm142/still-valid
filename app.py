@@ -16,7 +16,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from core import StillValid, simulate
+from core import StillValid, simulate, encrypt_packet, decrypt_packet, phrase_hash
 
 MODE = os.environ.get("STILL_VALID_MODE", "demo")
 DB = os.environ.get("STILL_VALID_DB", "/home/sprite/still-valid.db")
@@ -27,12 +27,19 @@ SV = StillValid(DB, synthetic=(MODE == "demo"),
                 presence_phrase_hash=os.environ.get("STILL_VALID_PHRASE_SHA256") or None)
 
 
-def box_seal() -> dict:
-    """Worker only: write the sealed manifest + audit proof into Box and
-    read it back, verifying the hash. Synthetic manifest in this build;
-    no real packet contents leave the Sprite before a tier releases."""
+def _packet_key() -> bytes | None:
+    raw = os.environ.get("STILL_VALID_PACKET_KEY_HEX") or ""
+    try:
+        key = bytes.fromhex(raw)
+    except ValueError:
+        return None
+    return key if len(key) >= 32 else None
+
+
+def _box():
+    """Return (box, packets_folder, inbox_folder, still_folder, disc) or error dict."""
     if MODE != "worker":
-        return {"ok": False, "error": "Box sealing runs only on the private worker Sprite"}
+        return {"ok": False, "error": "Box access runs only on the private worker Sprite"}
     from box_client import BoxGateway, discover_gateway
     disc = discover_gateway()
     if disc["match"] != "connected":
@@ -48,33 +55,117 @@ def box_seal() -> dict:
                     if e.get("type") == "folder" and e.get("name") in ("Sealed Packets", "Claim Packets")), None)
     inbox = next((e for e in children
                   if e.get("type") == "folder" and e.get("name") == "Inbox"), None)
+    if not packets:
+        return {"ok": False, "error": "packet folder not found in Box"}
+    return box, packets, inbox, still, disc
+
+
+def _upload_once(box, folder_id, name, payload: bytes):
+    existing = box.list_folder(folder_id).get("entries", [])
+    found = next((e for e in existing if e.get("name") == name), None)
+    if found:
+        return found["id"], False
+    up = box.upload(folder_id, name, payload)
+    return up["entries"][0]["id"], True
+
+
+def box_seal() -> dict:
+    """Worker only: encrypt every tier packet, store ciphertext in Box,
+    store the hash-chained manifest in Box, read both back and verify.
+    Box holds ciphertext and proof, never plaintext. The packet key and
+    the Box token never enter Box or the public demo."""
+    got = _box()
+    if isinstance(got, dict):
+        return got
+    box, packets, inbox, still, disc = got
+    key = _packet_key()
+    if key is None:
+        return {"ok": False, "error": "packet key is not configured on the private worker"}
     manifest = SV.manifest()
+    packet_files = []
+    for i, tier in enumerate(SV.tiers()):
+        plaintext = json.dumps(
+            {"tier_index": i, "tier": tier.name, "recipient": tier.recipient,
+             "synthetic": True, "items": tier.contents},
+            sort_keys=True).encode()
+        blob = encrypt_packet(key, plaintext, f"tier:{i}".encode())
+        payload = json.dumps(
+            {"product": "Still Valid", "synthetic": True, "tier_index": i,
+             "tier": tier.name, "recipient": tier.recipient,
+             "note": "Encrypted sealed packet. Ciphertext only; the key stays on the private worker.",
+             "packet": blob, "timezone": "UTC"},
+            indent=2, sort_keys=True).encode()
+        digest = hashlib.sha256(payload).hexdigest()
+        name = f"sealed-packet-tier{i}-{digest[:12]}.json"
+        file_id, uploaded = _upload_once(box, packets["id"], name, payload)
+        back = box.download(file_id)
+        if hashlib.sha256(back).hexdigest() != digest:
+            return {"ok": False, "error": f"Box read-back hash mismatch for tier {i}"}
+        # Prove the ciphertext in Box decrypts to the sealed contents.
+        opened = json.loads(decrypt_packet(
+            key, json.loads(back)["packet"], f"tier:{i}".encode()))
+        if opened["items"] != tier.contents:
+            return {"ok": False, "error": f"Box packet decrypt mismatch for tier {i}"}
+        packet_files.append({"tier_index": i, "file_name": name,
+                             "file_id": file_id, "uploaded": uploaded,
+                             "sha256": digest, "readback_verified": True,
+                             "decrypt_verified": True})
     payload = json.dumps({
         "product": "Still Valid", "synthetic": True,
-        "note": "Synthetic sealed-packet manifest. Contents stay sealed until a tier releases.",
-        "manifest": manifest,
-        "timezone": "UTC",
-        "audit_valid": SV.verify_audit(),
+        "note": "Sealed-packet manifest and proof. Packet ciphertext lives beside this file in Box; plaintext never does.",
+        "manifest": manifest, "packet_files": packet_files,
+        "timezone": "UTC", "audit_valid": SV.verify_audit(),
         "sealed_from": "still-valid-worker",
     }, indent=2, sort_keys=True).encode()
     digest = hashlib.sha256(payload).hexdigest()
     name = f"sealed-manifest-{digest[:12]}.json"
-    existing = box.list_folder(packets["id"]).get("entries", []) if packets else []
-    found = next((e for e in existing if e.get("name") == name), None)
-    if found:
-        file_id, uploaded = found["id"], False
-    else:
-        up = box.upload(packets["id"], name, payload)
-        file_id, uploaded = up["entries"][0]["id"], True
+    file_id, uploaded = _upload_once(box, packets["id"], name, payload)
     back = box.download(file_id)
     readback_ok = hashlib.sha256(back).hexdigest() == digest
     return {"ok": readback_ok, "uploaded": uploaded, "file_name": name,
             "file_id": file_id, "sha256": digest, "readback_verified": readback_ok,
-            "manifest_root": manifest["root_hash"],
+            "manifest_root": manifest["root_hash"], "packet_files": packet_files,
+            "box_custody": "encrypted packet ciphertext and manifest in Box",
             "folders": {"still_valid": still["id"],
                         "inbox": inbox["id"] if inbox else None,
-                        "claim_packets": packets["id"] if packets else None},
+                        "claim_packets": packets["id"]},
             "connector": disc["display_name"]}
+
+
+def box_retrieve(tier_index: int, recipient_code: str) -> dict:
+    """Recipient retrieval: only after the tier has released, only with the
+    recipient code whose hash is configured on the worker. Downloads the
+    ciphertext from Box and decrypts it on the worker."""
+    got = _box()
+    if isinstance(got, dict):
+        return got
+    box, packets, inbox, still, disc = got
+    expected = os.environ.get("STILL_VALID_RECIPIENT_SHA256") or ""
+    if not expected:
+        return {"ok": False, "error": "recipient code is not configured on the private worker"}
+    if not SV.tier_released(tier_index):
+        return {"ok": False, "error": "tier has not released; packet stays sealed"}
+    import secrets as _secrets
+    if not _secrets.compare_digest(phrase_hash(recipient_code or ""), expected):
+        return {"ok": False, "error": "recipient code does not match"}
+    key = _packet_key()
+    if key is None:
+        return {"ok": False, "error": "packet key is not configured on the private worker"}
+    entries = box.list_folder(packets["id"]).get("entries", [])
+    prefix = f"sealed-packet-tier{tier_index}-"
+    candidates = [e for e in entries if e.get("name", "").startswith(prefix)]
+    if not candidates:
+        return {"ok": False, "error": "sealed packet not found in Box"}
+    entry = sorted(candidates, key=lambda e: e["name"])[-1]
+    raw = box.download(entry["id"])
+    blob = json.loads(raw)["packet"]
+    try:
+        opened = json.loads(decrypt_packet(key, blob, f"tier:{tier_index}".encode()))
+    except ValueError as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "tier_index": tier_index, "file_name": entry["name"],
+            "file_id": entry["id"], "packet": opened,
+            "retrieved_from": "Box ciphertext, decrypted on the private worker"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -156,6 +247,10 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/api/box/seal":
                     res = box_seal()
                     return self._json(200 if res.get("ok") else 502, res)
+                if path == "/api/box/retrieve":
+                    res = box_retrieve(int(body.get("tier_index", -1)),
+                                       body.get("recipient_code", ""))
+                    return self._json(200 if res.get("ok") else 403, res)
                 if path == "/api/tamper-demo":
                     # Demo only: mutate a copy of the manifest to prove the
                     # chain catches it. Real state is untouched.

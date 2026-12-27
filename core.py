@@ -9,7 +9,9 @@ hash chain so tampering is detectable and no tier opens before its time.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
+import hmac
 import json
 import secrets
 import sqlite3
@@ -34,6 +36,47 @@ def iso_utc(ts):
 
 def phrase_hash(phrase: str) -> str:
     return sha256_hex(phrase.strip().lower().encode())
+
+
+# ---------- encrypted packet vault (Box custody) ----------
+# Packet contents are encrypted before they leave the worker Sprite, so Box
+# holds ciphertext, not plaintext. Construction is stdlib only: an
+# HMAC-SHA256 keystream in counter mode with encrypt-then-MAC. The packet
+# key lives only in the worker environment, never in Box or the demo.
+
+def _keystream(key: bytes, nonce: bytes, length: int) -> bytes:
+    out = b""
+    counter = 0
+    while len(out) < length:
+        out += hmac.new(key, nonce + counter.to_bytes(8, "big"),
+                        hashlib.sha256).digest()
+        counter += 1
+    return out[:length]
+
+
+def encrypt_packet(key: bytes, plaintext: bytes, aad: bytes) -> dict:
+    if len(key) < 32:
+        raise ValueError("packet key must be at least 32 bytes")
+    nonce = secrets.token_bytes(16)
+    stream = _keystream(key, nonce, len(plaintext))
+    ciphertext = bytes(a ^ b for a, b in zip(plaintext, stream))
+    mac = hmac.new(key, b"still-valid-v1" + aad + nonce + ciphertext,
+                   hashlib.sha256).hexdigest()
+    return {"v": 1, "alg": "HMAC-SHA256-CTR+EtM",
+            "nonce": base64.b64encode(nonce).decode(),
+            "ciphertext": base64.b64encode(ciphertext).decode(),
+            "mac": mac}
+
+
+def decrypt_packet(key: bytes, blob: dict, aad: bytes) -> bytes:
+    nonce = base64.b64decode(blob["nonce"])
+    ciphertext = base64.b64decode(blob["ciphertext"])
+    expected = hmac.new(key, b"still-valid-v1" + aad + nonce + ciphertext,
+                        hashlib.sha256).hexdigest()
+    if not secrets.compare_digest(expected, blob.get("mac", "")):
+        raise ValueError("packet authentication failed: tampered or wrong key")
+    stream = _keystream(key, nonce, len(ciphertext))
+    return bytes(a ^ b for a, b in zip(ciphertext, stream))
 
 
 def canonical(obj) -> bytes:
@@ -405,6 +448,11 @@ class StillValid:
             "manifest_valid": self.verify_manifest(),
             "audit_valid": self.verify_audit(),
         }
+
+
+    def tier_released(self, tier_index: int) -> bool:
+        states = self._tier_states()
+        return 0 <= tier_index < len(states) and states[tier_index]["status"] == "released"
 
     def update_policy(self, policy: dict, now: float | None = None) -> dict:
         now = self._guarded_now(now if now is not None else time.time())

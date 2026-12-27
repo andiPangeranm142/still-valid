@@ -11,7 +11,8 @@
                          │  daily automation: wake → tick → sleep
                          ▼
                     Sprites connector gateway ──► Box
-                    (token stays in Fly.io org)   Still Valid/Claim Packets/ (sealed manifests)
+                    (token stays in Fly.io org)   Still Valid/Claim Packets/ (ciphertext + manifest)
+                                                   sealed-packet-tier<N>-<hash>.json
                                                    sealed-manifest-<hash>.json
 ```
 
@@ -36,9 +37,11 @@
 - Connector access policy grants Box only to Sprites named
   `still-valid-worker*`. Discovery on the demo Sprite returns `restricted`.
 - The Box token never enters a Sprite; the gateway attaches it.
-- Packet bodies are never served before their tier releases — titles and
-  hashes only. The manifest in Box proves what was sealed without
-  disclosing contents.
+- Packet bodies are encrypted on the worker before upload, so Box custody
+  is ciphertext plus the hash-chained manifest, never plaintext. Bodies are
+  never served before their tier releases. After release, retrieval needs
+  the recipient code whose hash is configured on the worker; the worker
+  downloads the ciphertext from Box and decrypts it there.
 - Check-in challenges are single-use; replays and future client clocks are
   refused. Audit and manifest chains make tampering detectable.
 - Known limit, stated plainly: the Box connector can reach the whole Box

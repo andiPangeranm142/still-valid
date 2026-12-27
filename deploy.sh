@@ -12,6 +12,14 @@ echo "bundle: $(du -h "$TAR" | cut -f1)"
 
 deploy() {
   local sprite="$1" mode="$2"
+  local extra_env=""
+  if [ "$mode" = "worker" ]; then
+    # Worker-only secrets, passed through only when set in the caller env.
+    # Values are hashes or keys for synthetic data; never commit them.
+    [ -n "${STILL_VALID_PHRASE_SHA256:-}" ] && extra_env="$extra_env,STILL_VALID_PHRASE_SHA256=$STILL_VALID_PHRASE_SHA256"
+    [ -n "${STILL_VALID_PACKET_KEY_HEX:-}" ] && extra_env="$extra_env,STILL_VALID_PACKET_KEY_HEX=$STILL_VALID_PACKET_KEY_HEX"
+    [ -n "${STILL_VALID_RECIPIENT_SHA256:-}" ] && extra_env="$extra_env,STILL_VALID_RECIPIENT_SHA256=$STILL_VALID_RECIPIENT_SHA256"
+  fi
   echo "== $sprite ($mode) =="
   "$BIN" file push -p -o "$ORG" -s "$sprite" "$TAR" /home/sprite/still-valid.tar.gz
   "$BIN" exec -o "$ORG" -s "$sprite" --no-stdin -- sh -c "
@@ -24,7 +32,7 @@ deploy() {
     sprite-env services delete http 2>/dev/null || true
     sprite-env services create http --cmd python3 --args app.py \
       --dir /home/sprite/still-valid --http-port 8080 \
-      --env STILL_VALID_MODE=$mode,STILL_VALID_DB=/home/sprite/still-valid-$mode.db,PORT=8080
+      --env STILL_VALID_MODE=$mode,STILL_VALID_DB=/home/sprite/still-valid-$mode.db,PORT=8080$extra_env
     sleep 2
     curl -s http://localhost:8080/api/health; echo
   "

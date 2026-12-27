@@ -4,8 +4,7 @@
 
 Still Valid is a personal agent that acts when its owner goes silent. The
 owner checks in periodically to prove they are still here. If silence passes
-the thresholds the owner set, the agent escalates in stages and opens sealed
-packets in Box for trusted people. slowly, reversibly, and only after a
+the thresholds the owner set, the agent escalates in stages and releases encrypted sealed packets stored in Box to trusted people. Slowly, reversibly, and only after a
 cooling-off window that one check-in can cancel as a false alarm.
 
 Built for Fly.io Hack-mas 2026. Deterministic, no LLM, no paid services.
@@ -42,8 +41,14 @@ Python standard library only.
 - `still-valid-demo`. public demo, synthetic labeled people and packets,
   **restricted from Box** by connector access policy.
 - `still-valid-worker`. private, the only Sprite on the Box connector
-  policy (name prefix). It seals the packet manifest into Box through the
-  Sprites connector gateway and reads it back to verify the hash. The Box
+  policy (name prefix). It encrypts every tier packet, stores the ciphertext and the hash-chained
+  manifest in Box through the Sprites connector gateway, and reads both
+  back to verify hashes and decryption. Box holds ciphertext and proof,
+  never plaintext; the packet key stays in the worker environment. After a
+  tier releases, the recipient retrieves the packet with a recipient code
+  whose hash is configured on the worker; the worker downloads the
+  ciphertext from Box and decrypts it. Premature and wrong-code retrieval
+  are refused. The Box
   OAuth token never enters either Sprite. Box Sign is never used.
 - A daily automation wakes the worker, ticks the silence machine, and lets
   it sleep again. State lives in SQLite on the Sprite disk.
@@ -51,14 +56,14 @@ Python standard library only.
 ## Run it
 
 ```bash
-python3 -m unittest discover -s tests   # 17 tests, incl. held-out adversarial
+python3 -m unittest discover -s tests   # 19 tests, incl. held-out adversarial
 STILL_VALID_MODE=demo STILL_VALID_DB=/tmp/sv.db PORT=8080 python3 app.py
 ./deploy.sh                              # both Sprites + automation + URLs
 ```
 
 ## Proof
 
-- 17/17 tests pass locally and on both Sprites, including 300 randomized
+- 19/19 tests pass locally and on both Sprites, including 300 randomized
   held-out scenarios with **0 false releases**, tamper detection, replay
   refusal, and clock-rollback handling.
 - The simulation in the UI runs the real state machine on a synthetic clock

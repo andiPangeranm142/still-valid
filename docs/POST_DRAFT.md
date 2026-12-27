@@ -8,7 +8,7 @@ I built Still Valid for Hack-mas: a personal agent that acts when its owner goes
 
 Check in to prove you are still here. Go silent past your own thresholds and it escalates slowly, 3 days, 7 days, 30 days, each tier waiting out a cooling-off window that one check-in cancels as a false alarm. Sealed packets are hash-chained into Box by a private worker Sprite. The public demo cannot touch Box, and the token never enters a Sprite.
 
-17 tests, 300 held-out scenarios, zero false releases.
+19 tests, 300 held-out scenarios, zero false releases.
 
 Try the rehearsal, including the day 3.5 false alarm:
 https://still-valid-demo-camjo.sprites.app
