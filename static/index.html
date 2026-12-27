@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Still Valid, the agent that acts when you go silent</title>
 <meta name="description" content="A personal agent on a Fly.io Sprite that prepares your family for the day you cannot answer.">
+<meta name="theme-color" content="#05070b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
@@ -60,10 +61,9 @@
     <div class="hero-copy reveal">
       <p class="hero-eyebrow">A personal agent on a Fly.io Sprite</p>
       <h1>The agent that prepares your family for the day <em>you cannot answer.</em></h1>
-      <p class="lede">You check in to prove you are still here. If you go silent past the
-        thresholds you set, Still Valid escalates in stages and opens sealed packets
-        in Box for the people you trust. Slowly, reversibly, and only after a
-        cooling-off window you can cancel with one check-in.</p>
+      <p class="lede">Check in to prove you are still here. Go silent past your
+        thresholds, and sealed packets open in stages for the people you trust.
+        One check-in cancels everything.</p>
       <p class="synthetic" id="syntheticNote" hidden>Public demo. Synthetic people and packets. This Sprite has no Box access.</p>
       <a class="hero-cta" href="#presence">Prove presence <span class="cta-arrow" aria-hidden="true">&darr;</span></a>
     </div>
@@ -80,6 +80,11 @@
       <p class="letter-line">and only when the waiting is done.</p>
       <div class="wax-seal" id="waxSeal"><span>SV</span></div>
       <p class="letter-foot">Sealed in Box. Hash chained. Yours to cancel while you can answer.</p>
+    </div>
+    <div class="silence-rail" aria-hidden="true">
+      <span><i></i>Day 3<i>first call</i></span>
+      <span><i></i>Day 7<i>sealed packet</i></span>
+      <span><i></i>Day 30<i>full packet</i></span>
     </div>
     </div>
   </section>
@@ -107,7 +112,7 @@
           <input id="phrase" name="phrase" type="password" autocomplete="off" hidden>
           <button type="submit" id="checkinBtn">Prove presence</button>
         </div>
-        <p class="hint" id="checkinMsg">Public demo records labeled synthetic proof only. The real presence phrase is never shown here; it lives only on the private worker. Each check-in burns a one-time challenge. Replays are refused.</p>
+        <p class="hint" id="checkinMsg">Synthetic proof only. The real phrase lives on the private worker, never here. Replays are refused.</p>
       </form>
     </div>
   </section>
@@ -116,9 +121,8 @@
     <div class="section-head reveal">
       <p class="section-label">The ladder of silence</p>
       <h2>Nothing opens all at once.</h2>
-      <p class="section-lede">Each tier arms at its threshold, waits out a cooling-off
-        window, and only then releases. Contents stay sealed. You see titles and
-        hashes, never bodies, until a tier actually opens.</p>
+      <p class="section-lede">Each tier arms, waits out its cooling-off, then releases.
+        Until it opens, you see titles and hashes. Never bodies.</p>
     </div>
     <div id="tiers" class="tiers"><p class="empty">Loading tiers.</p></div>
   </section>
@@ -127,8 +131,7 @@
     <div class="section-head reveal">
       <p class="section-label">Rehearse the future</p>
       <h2>Practice the quiet days.</h2>
-      <p class="section-lede">The real state machine, run on a synthetic clock. No packet
-        is released anywhere. This is the rehearsal your family never has to improvise.</p>
+      <p class="section-lede">The real state machine on a synthetic clock. Nothing is released.</p>
     </div>
     <div class="sim-controls" role="group" aria-label="Simulation scenario">
       <button data-sim="silent" class="sim-btn active">Owner goes silent</button>
@@ -147,16 +150,14 @@
     <div class="proof-grid">
       <article class="reveal">
         <h3>Hash-chained seal</h3>
-        <p>Every packet item is committed into one SHA-256 chain in tier order.
-           Edit anything sealed and the chain breaks.</p>
+        <p>Every item is committed into one SHA-256 chain. Edit anything sealed and it breaks.</p>
         <p class="mono" id="manifestProof">verifying</p>
         <button id="tamperBtn" class="ghost">Try to tamper with a copy</button>
         <p class="hint" id="tamperMsg"></p>
       </article>
       <article class="reveal">
         <h3>Append-only audit</h3>
-        <p>Check-ins, armings, cancellations, and releases are hash-chained.
-           History cannot be quietly rewritten.</p>
+        <p>Every event is hash-chained to the one before it.</p>
         <p class="mono" id="auditProof">verifying</p>
       </article>
       <article class="reveal">
@@ -177,17 +178,15 @@
     <div class="section-head reveal">
       <p class="section-label">Audit</p>
       <h2>History cannot be quietly rewritten.</h2>
-      <p class="section-lede">Every check-in, arming, cancellation, and release is
-        hash-chained to the one before it. Newest first.</p>
+      <p class="section-lede">Newest first.</p>
     </div>
     <ol id="auditList" class="audit"></ol>
   </section>
 
   <footer>
     <p class="footer-brand">Still Valid</p>
-    <p>Built for Fly.io Hack-mas 2026. Deterministic, no LLM, no paid services.</p>
-    <p class="hint">In this build every person and packet is synthetic and labeled. No real
-      trusted person is contacted, and Box Sign is never used.</p>
+    <p>Fly.io Hack-mas 2026. Deterministic. No LLM, no paid services.</p>
+    <p class="hint">Every person and packet here is synthetic and labeled. Nobody real is contacted. Box Sign is never used.</p>
   </footer>
 </main>
 <nav class="page-dock" aria-label="Pages">

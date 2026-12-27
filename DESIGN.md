@@ -91,3 +91,29 @@ from warm amber/brown to neutral cool blue-gray; the gold-brown accent
 became slate #5b6b7d. Sealed-letter identity unchanged; the color is now
 clean, cool, and expensive. QA mobile hero/menu + desktop reshot,
 overflow 0, tests 14/14.
+
+## The Vigil (28 December 2026)
+Andi rejected the 3D porcelain pass as "gitu-gitu doang": the change was
+too subtle to feel. Total inversion, not a tweak. A cinematic dark stage
+(#05070b) where one glowing ivory sealed letter is the only light source
+in the room. Bone Newsreader at monumental scale, the words "you cannot
+answer" in glowing crimson italic, a 128px crimson wax seal with drip and
+halo, three dark packet layers behind the letter (Day 3, 7, 30), and the
+waiting drawn as a rail of light from teal through amber to crimson.
+Background is layered: warm radial glow, crimson counter-glow, giant
+outlined SV, a traveling heartbeat trace, calendar ruler, vertical
+"quiet", drifting dust, grain, vignette. Full-screen dark menu with
+giant serif entries; dock active state is crimson with glow. On mobile
+the glowing letter sits inside the first screen, under the headline.
+Skills applied for real: product_interface_design (one focal point, two
+typefaces, one accent system), frontend_design_direction (memorable
+detail, anti generic dark navy and card grid), motion_design Premium
+archetype (350 to 600ms, cubic-bezier(0.4,0,0.2,1), three motion layers,
+staggered entrance), design-reference-workflow (direction not imitation,
+differs from SIGHTLINE reticle theatre and FEARLESS violet arena on
+motif and palette). Copy trimmed hard the same night: no filler
+sentences, claims and honest limits kept exact. QA headless Chromium
+mobile 390 and desktop 1440, every view, before/after side by side in
+docs/qa/before-after-vigil.jpg. Tests 24/24, demo live HTTP 200 with the
+new CSS verified by curl, worker private 302. Static files pushed to
+both Sprites without recreating services, so worker env stayed intact.

@@ -2,16 +2,15 @@
 
 **The agent that prepares your family for the day you cannot answer.**
 
-Still Valid is a personal agent that acts when its owner goes silent. The
-owner checks in periodically to prove they are still here. If silence passes
-the thresholds the owner set, the agent escalates in stages and releases encrypted sealed packets stored in Box to trusted people. Slowly, reversibly, and only after a
-cooling-off window that one check-in can cancel as a false alarm.
+Check in to prove you are still here. Go silent past the thresholds you
+set, and Still Valid releases encrypted sealed packets from Box to the
+people you trust, in stages, each after a cooling-off window one check-in
+can cancel.
 
-Built for Fly.io Hack-mas 2026. Deterministic, no LLM, no paid services.
-The interface is a porcelain letter: editorial serif, hairline rules, one
-seal-red accent, and a wax seal that presses in when presence is proven.
-See DESIGN.md for the direction and what was rejected.
-Python standard library only.
+Fly.io Hack-mas 2026. Deterministic, no LLM, no paid services, Python
+standard library only. The interface is a vigil: a dark stage, one glowing
+sealed letter, a crimson wax seal that presses in when presence is proven.
+See DESIGN.md.
 
 ## The mechanism
 
