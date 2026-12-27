@@ -1,0 +1,72 @@
+{
+  "product": "Still Valid",
+  "synthetic_proof_instance": true,
+  "release_id": "sv-e607046",
+  "source_commit": "e6070460382007734d67024e729328153e77410b",
+  "source_commit_url": "https://github.com/andiPangeranm142/still-valid/commit/e6070460382007734d67024e729328153e77410b",
+  "repository": "https://github.com/andiPangeranm142/still-valid",
+  "dependency_lockfile": "requirements.lock",
+  "dependency_lockfile_sha256": "4a845048afdc352722c4e7516a7d2fcc4fcd5e665d5ce2226a9061ea0c6f8dca",
+  "build_artifact": {
+    "definition": "SHA-256 over sorted path and per-file SHA-256 lines for the exact source set deploy.sh bundles; see attestation.py ARTIFACT_FILES",
+    "files": [
+      "app.py",
+      "attestation.py",
+      "box_client.py",
+      "core.py",
+      "evidence.py",
+      "gateway.py",
+      "requirements.lock",
+      "requirements.txt",
+      "retrieve_service.py",
+      "static/app.js",
+      "static/index.html",
+      "static/style.css",
+      "tick.py"
+    ],
+    "sha256": "5d9886a6bbbe67f09700df8ce630e7f74c02e8defe2598c88ba0bfdbe24bcefe"
+  },
+  "deployments": [
+    {
+      "sprite": "still-valid-demo",
+      "role": "demo",
+      "url": "https://still-valid-demo-camjo.sprites.app",
+      "exposure": "public",
+      "box_connector": false
+    },
+    {
+      "sprite": "still-valid-recipient",
+      "role": "recipient gateway",
+      "url": "https://still-valid-recipient-camjo.sprites.app",
+      "exposure": "public",
+      "box_connector": false
+    },
+    {
+      "sprite": "still-valid-worker",
+      "role": "private worker",
+      "url": "https://still-valid-worker-camjo.sprites.app",
+      "exposure": "authenticated",
+      "box_connector": true
+    }
+  ],
+  "encryption": "ChaCha20-Poly1305 (seal format v2; v1 is decrypt-only legacy, never produced)",
+  "tests": {
+    "source_commit": "e6070460382007734d67024e729328153e77410b",
+    "tests_run": 42,
+    "result": "OK",
+    "held_out_scenarios": 300,
+    "false_releases": 0,
+    "command": "python3 -m unittest discover -s tests",
+    "recorded_at_utc": "2026-12-27T19:38:46Z"
+  },
+  "verify": [
+    "git clone https://github.com/andiPangeranm142/still-valid",
+    "git checkout <source_commit>",
+    "pip install -r requirements.lock",
+    "python3 docs/evidence/verify_evidence.py",
+    "python3 -m unittest discover -s tests",
+    "Compare build_artifact.sha256 and dependency_lockfile_sha256 with the live record at https://still-valid-recipient-camjo.sprites.app/api/evidence (attestation block)."
+  ],
+  "honest_limit": "This record binds the published source, lockfile, artifact hash, deployments, and test result to one release. That the running worker is exactly this code still rests on the operator; the hashes make any drift detectable against the public clone.",
+  "recorded_at_utc": "2026-12-27T19:38:46Z"
+}
