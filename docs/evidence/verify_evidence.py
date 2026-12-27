@@ -100,7 +100,11 @@ def main() -> int:
                     "Accept-Encoding": "identity",
                     "User-Agent": "still-valid-verify/1"})
                 with urllib.request.urlopen(req, timeout=30) as resp:
-                    live = json.loads(resp.read())
+                    try:
+                        body = resp.read()
+                    except Exception as exc:  # IncompleteRead: use partial
+                        body = getattr(exc, "partial", b"")
+                    live = json.loads(body)
                 break
             except Exception:
                 continue
