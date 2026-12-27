@@ -164,6 +164,9 @@ class StillValid:
             CREATE TABLE IF NOT EXISTS tier_state (
                 tier_index INTEGER PRIMARY KEY, status TEXT,
                 armed_at REAL, release_at REAL, released_at REAL);
+            CREATE TABLE IF NOT EXISTS recipient_attempts (
+                tier_index INTEGER PRIMARY KEY, failures INTEGER,
+                window_start REAL, locked_until REAL);
             """
         )
         self.db.commit()
@@ -449,6 +452,93 @@ class StillValid:
             "audit_valid": self.verify_audit(),
         }
 
+
+    # ---------- recipient code gate ----------
+    # One code per tier, generated with at least 128 bits of entropy
+    # (secrets.token_hex(16) or stronger). Only the SHA-256 hash of each
+    # code is configured on the worker, in a per-tier environment
+    # variable, so the tier 0 code cannot open tier 1 or 2. Codes carry
+    # an expiry, and repeated failures lock the tier: 5 failures inside
+    # one hour lock retrieval for that tier for one hour, even for the
+    # correct code. A correct code resets the failure count.
+    RECIPIENT_MAX_FAILURES = 5
+    RECIPIENT_WINDOW_S = 3600.0
+    RECIPIENT_LOCKOUT_S = 3600.0
+
+    @staticmethod
+    def generate_recipient_code() -> str:
+        """128-bit recipient code. Shown to the recipient once, never stored."""
+        return secrets.token_hex(16)
+
+    def verify_recipient_code(self, tier_index: int, code: str,
+                              expected_hash: str | None,
+                              expires_at: float | None = None,
+                              now: float | None = None) -> dict:
+        now = self._guarded_now(now if now is not None else time.time())
+        if not expected_hash:
+            return {"ok": False,
+                    "error": "recipient code is not configured for this tier"}
+        if expires_at is not None and now > expires_at:
+            return {"ok": False, "error": "recipient code has expired"}
+        row = self.db.execute(
+            "SELECT failures, window_start, locked_until "
+            "FROM recipient_attempts WHERE tier_index=?",
+            (tier_index,)).fetchone()
+        failures = row["failures"] if row else 0
+        window_start = row["window_start"] if row else now
+        locked_until = row["locked_until"] if row else None
+        if locked_until and now < locked_until:
+            return {"ok": False,
+                    "error": "too many failed attempts; retrieval locked",
+                    "locked_until": locked_until,
+                    "locked_until_iso": iso_utc(locked_until),
+                    "timezone": "UTC"}
+        if now - window_start > self.RECIPIENT_WINDOW_S:
+            failures, window_start = 0, now
+        if secrets.compare_digest(phrase_hash(code or ""), expected_hash):
+            self.db.execute(
+                "INSERT INTO recipient_attempts VALUES(?,0,?,NULL) "
+                "ON CONFLICT(tier_index) DO UPDATE SET failures=0, "
+                "window_start=excluded.window_start, locked_until=NULL",
+                (tier_index, now))
+            self.db.commit()
+            return {"ok": True}
+        failures += 1
+        new_lock = (now + self.RECIPIENT_LOCKOUT_S
+                    if failures >= self.RECIPIENT_MAX_FAILURES else None)
+        self.db.execute(
+            "INSERT INTO recipient_attempts VALUES(?,?,?,?) "
+            "ON CONFLICT(tier_index) DO UPDATE SET "
+            "failures=excluded.failures, window_start=excluded.window_start, "
+            "locked_until=excluded.locked_until",
+            (tier_index, failures, window_start, new_lock))
+        self.db.commit()
+        self._audit(now, "recipient_code_refused",
+                    {"tier_index": tier_index, "failures": failures,
+                     "locked": bool(new_lock)})
+        return {"ok": False, "error": "recipient code does not match",
+                "failures": failures,
+                "attempts_remaining": max(
+                    0, self.RECIPIENT_MAX_FAILURES - failures)}
+
+    # ---------- audit checkpoint ----------
+    def checkpoint(self) -> dict:
+        """Trusted checkpoint: manifest root plus audit head. Sealing
+        stores this in Box, outside the worker database, so a worker
+        that rewrites its local history cannot match the Box copy."""
+        log = self.audit_log()
+        return {"manifest_root": self.manifest()["root_hash"],
+                "audit_head": log[-1]["hash"] if log else GENESIS,
+                "audit_entries": len(log),
+                "audit_valid": self.verify_audit(),
+                "manifest_valid": self.verify_manifest(),
+                "timezone": "UTC"}
+
+    def verify_checkpoint(self, checkpoint: dict) -> bool:
+        current = self.checkpoint()
+        return (checkpoint.get("manifest_root") == current["manifest_root"]
+                and checkpoint.get("audit_head") == current["audit_head"]
+                and current["audit_valid"] and current["manifest_valid"])
 
     def tier_released(self, tier_index: int) -> bool:
         states = self._tier_states()

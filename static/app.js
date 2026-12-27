@@ -80,14 +80,43 @@ $("checkinForm").addEventListener("submit", async (ev) => {
 });
 
 let simData = null, simDay = 7;
+const simCache = {};
+async function fetchSim(scenario) {
+  if (simCache[scenario]) return simCache[scenario];
+  const body = JSON.stringify({
+    days: scenario === "returns" ? [1, 3, 3.5, 7, 30] : [1, 3, 7, 30],
+    checkin_days: scenario === "returns" ? [3.5] : []});
+  let lastError = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8000);
+      const r = await fetch("/api/simulate", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body, signal: ctrl.signal});
+      clearTimeout(timer);
+      const data = await r.json();
+      if (!r.ok || !data.snapshots) throw new Error(data.error || `request failed (${r.status})`);
+      simCache[scenario] = data;
+      return data;
+    } catch (e) { lastError = e; }
+  }
+  throw lastError;
+}
 async function loadSim(scenario) {
   if (scenario === "returns") simDay = 3.5;
-  $("simView").innerHTML = '<p class="empty">Running the real state machine on a synthetic clock…</p>';
-  simData = await api("/api/simulate", {
-    method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({days: scenario === "returns" ? [1, 3, 3.5, 7, 30] : [1, 3, 7, 30],
-                          checkin_days: scenario === "returns" ? [3.5] : []}),
-  });
+  // Cached scenarios render instantly. While the first fetch runs, the
+  // previous rehearsal stays on screen instead of a blank spinner, so a
+  // cold Sprite can never leave the recording staring at a placeholder.
+  if (!simCache[scenario] && !simData) {
+    $("simView").innerHTML = '<p class="empty">Running the real state machine on a synthetic clock…</p>';
+  }
+  try {
+    simData = await fetchSim(scenario);
+  } catch (e) {
+    $("simView").innerHTML = `<p class="empty">Rehearsal could not load (${e.message}). Tap the scenario again to retry.</p>`;
+    return;
+  }
   $("simDays").innerHTML = simData.snapshots.map((s) =>
     `<button class="day-btn ${s.day === simDay ? "active" : ""}" data-day="${s.day}">Day ${s.day}</button>`).join("");
   document.querySelectorAll(".day-btn").forEach((b) =>
@@ -137,6 +166,8 @@ $("tamperBtn").addEventListener("click", async () => {
 
 loadState();
 loadSim("silent");
+// Warm the returns scenario in the background so its first click is instant.
+fetchSim("returns").catch(() => {});
 
 const revealIO = new IntersectionObserver((entries) => {
   entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); revealIO.unobserve(e.target); } });

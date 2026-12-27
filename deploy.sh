@@ -19,6 +19,12 @@ deploy() {
     [ -n "${STILL_VALID_PHRASE_SHA256:-}" ] && extra_env="$extra_env,STILL_VALID_PHRASE_SHA256=$STILL_VALID_PHRASE_SHA256"
     [ -n "${STILL_VALID_PACKET_KEY_HEX:-}" ] && extra_env="$extra_env,STILL_VALID_PACKET_KEY_HEX=$STILL_VALID_PACKET_KEY_HEX"
     [ -n "${STILL_VALID_RECIPIENT_SHA256:-}" ] && extra_env="$extra_env,STILL_VALID_RECIPIENT_SHA256=$STILL_VALID_RECIPIENT_SHA256"
+    for tier in 0 1 2; do
+      hash_var="STILL_VALID_RECIPIENT_SHA256_TIER$tier"
+      exp_var="STILL_VALID_RECIPIENT_EXPIRES_TIER$tier"
+      [ -n "${!hash_var:-}" ] && extra_env="$extra_env,$hash_var=${!hash_var}"
+      [ -n "${!exp_var:-}" ] && extra_env="$extra_env,$exp_var=${!exp_var}"
+    done
   fi
   echo "== $sprite ($mode) =="
   "$BIN" file push -p -o "$ORG" -s "$sprite" "$TAR" /home/sprite/still-valid.tar.gz

@@ -23,6 +23,10 @@ DB = os.environ.get("STILL_VALID_DB", "/home/sprite/still-valid.db")
 PORT = int(os.environ.get("PORT", "8080"))
 STATIC = Path(__file__).parent / "static"
 LOCK = threading.Lock()
+# Rehearsal results are deterministic for a given policy, so cache them:
+# the first request computes, every later click is served from memory.
+# This keeps the public rehearsal instant even on a cold Sprite.
+_SIM_CACHE = {}
 SV = StillValid(DB, synthetic=(MODE == "demo"),
                 presence_phrase_hash=os.environ.get("STILL_VALID_PHRASE_SHA256") or None)
 
@@ -115,6 +119,7 @@ def box_seal() -> dict:
         "note": "Sealed-packet manifest and proof. Packet ciphertext lives beside this file in Box; plaintext never does.",
         "manifest": manifest, "packet_files": packet_files,
         "timezone": "UTC", "audit_valid": SV.verify_audit(),
+        "checkpoint": SV.checkpoint(),
         "sealed_from": "still-valid-worker",
     }, indent=2, sort_keys=True).encode()
     digest = hashlib.sha256(payload).hexdigest()
@@ -140,14 +145,27 @@ def box_retrieve(tier_index: int, recipient_code: str) -> dict:
     if isinstance(got, dict):
         return got
     box, packets, inbox, still, disc = got
-    expected = os.environ.get("STILL_VALID_RECIPIENT_SHA256") or ""
+    # One recipient code per tier: only its SHA-256 hash is configured,
+    # in STILL_VALID_RECIPIENT_SHA256_TIER<N>, with an optional expiry in
+    # STILL_VALID_RECIPIENT_EXPIRES_TIER<N> (epoch seconds, UTC). The
+    # legacy single hash, if present, applies to tier 0 only, so a code
+    # for one tier can never open another.
+    expected = os.environ.get(f"STILL_VALID_RECIPIENT_SHA256_TIER{tier_index}") or ""
+    if not expected and tier_index == 0:
+        expected = os.environ.get("STILL_VALID_RECIPIENT_SHA256") or ""
     if not expected:
-        return {"ok": False, "error": "recipient code is not configured on the private worker"}
+        return {"ok": False, "error": "recipient code is not configured for this tier"}
     if not SV.tier_released(tier_index):
         return {"ok": False, "error": "tier has not released; packet stays sealed"}
-    import secrets as _secrets
-    if not _secrets.compare_digest(phrase_hash(recipient_code or ""), expected):
-        return {"ok": False, "error": "recipient code does not match"}
+    expires_raw = os.environ.get(f"STILL_VALID_RECIPIENT_EXPIRES_TIER{tier_index}") or ""
+    try:
+        expires_at = float(expires_raw) if expires_raw else None
+    except ValueError:
+        expires_at = None
+    gate = SV.verify_recipient_code(tier_index, recipient_code, expected,
+                                    expires_at=expires_at)
+    if not gate["ok"]:
+        return gate
     key = _packet_key()
     if key is None:
         return {"ok": False, "error": "packet key is not configured on the private worker"}
@@ -202,6 +220,7 @@ class Handler(BaseHTTPRequestHandler):
                     st["mode"] = MODE
                     st["checkin_requires_phrase"] = MODE != "demo"
                     st["audit"] = SV.audit_log()[-12:]
+                    st["checkpoint"] = SV.checkpoint()
                     return self._json(200, st)
                 if path == "/api/challenge":
                     return self._json(200, {"nonce": SV.issue_challenge()})
@@ -234,9 +253,14 @@ class Handler(BaseHTTPRequestHandler):
                                      client_at=body.get("client_at"))
                     return self._json(200 if res["ok"] else 400, res)
                 if path == "/api/simulate":
-                    days = body.get("days") or [1, 3, 7, 30]
+                    days = tuple(body.get("days") or [1, 3, 7, 30])
                     checkins = tuple(body.get("checkin_days") or [])
-                    return self._json(200, simulate(SV.policy, tuple(days), checkins))
+                    cache_key = (json.dumps(SV.policy, sort_keys=True),
+                                 days, checkins)
+                    if cache_key not in _SIM_CACHE:
+                        _SIM_CACHE[cache_key] = simulate(
+                            SV.policy, days, checkins)
+                    return self._json(200, _SIM_CACHE[cache_key])
                 if path == "/api/policy":
                     if MODE != "demo":
                         return self._json(403, {"ok": False, "error":

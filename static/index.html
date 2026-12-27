@@ -156,8 +156,12 @@
         <h3>Two Sprites, one key</h3>
         <p>The public demo Sprite is <strong>restricted</strong> from Box by connector
            policy. Only the private worker can seal packets into Box, and the Box
-           token never enters either Sprite.</p>
-        <p class="mono" id="boxProof">worker seals manifest, Box read-back hash check</p>
+           token never enters either Sprite. The worker encrypts each packet
+           before upload, so Box holds ciphertext and the hash-chained manifest,
+           never plaintext. After a tier releases, the recipient enters their
+           per-tier code, the worker downloads the ciphertext from Box and
+           decrypts it there. Early or wrong-code retrieval is refused.</p>
+        <p class="mono" id="boxProof">ciphertext in Box, read-back hash verified</p>
       </article>
     </div>
   </section>

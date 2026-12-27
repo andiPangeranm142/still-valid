@@ -18,30 +18,43 @@
 
 ## Components
 
-- `core.py` — the silence state machine. Pure, deterministic, fully tested.
+- `core.py`: the silence state machine. Pure, deterministic, fully tested.
   Tiers arm at silence thresholds, wait out cooling-off, release only after
   both. Hash-chained sealed manifest and append-only audit. Monotonic clock
   guard. Simulation runs this same code on a synthetic clock.
-- `app.py` — stdlib HTTP service, one codebase, `demo` / `worker` modes.
+- `app.py`: stdlib HTTP service, one codebase, `demo` / `worker` modes.
   Demo mode refuses Box sealing and allows policy edits + tamper demo;
   worker mode seals into Box and locks policy editing.
-- `box_client.py` — Box through the Sprites gateway. Discovers the gateway
+- `box_client.py`: Box through the Sprites gateway. Discovers the gateway
   via `sprite-env connectors find box`; uploads use `upload/files/content`
   with `attributes` before `file`; every seal is read back and hash-checked.
-- `tick.py` — daily automation entry point on the worker.
-- `static/` — night-watch UI: presence ring, silence ladder, future
-  rehearsal (day 1/3/7/30), proof panel, audit chain.
+- `tick.py`: daily automation entry point on the worker.
+- `static/`: porcelain letter UI: presence, silence ladder, future
+  rehearsal (day 1/3/7/30 and day 3.5 return), proof panel, audit chain.
+  Rehearsal scenarios are cached server-side and preloaded client-side,
+  so repeat clicks render instantly and a cold Sprite never leaves a
+  blank loading placeholder on screen.
 
 ## Security boundaries
 
 - Connector access policy grants Box only to Sprites named
   `still-valid-worker*`. Discovery on the demo Sprite returns `restricted`.
 - The Box token never enters a Sprite; the gateway attaches it.
-- Packet bodies are encrypted on the worker before upload, so Box custody
-  is ciphertext plus the hash-chained manifest, never plaintext. Bodies are
+- Packet bodies are encrypted on the worker before upload (HMAC-SHA256
+  counter-mode keystream, fresh 128-bit nonce, encrypt-then-MAC over
+  domain label, tier associated data, nonce, and ciphertext), so Box
+  custody is ciphertext plus the hash-chained manifest, never plaintext.
+  The 256-bit packet key lives only in the worker environment. Bodies are
   never served before their tier releases. After release, retrieval needs
-  the recipient code whose hash is configured on the worker; the worker
+  that tier's own recipient code: at least 128 bits of entropy, only its
+  SHA-256 hash configured per tier on the worker, optional expiry, and a
+  lockout of one hour after five failures inside one hour. The code
+  authorizes retrieval; it is not the decryption key. The worker
   downloads the ciphertext from Box and decrypts it there.
+- The trusted audit checkpoint (manifest root plus audit head) is sealed
+  into Box with the manifest. A compromised worker can rewrite its local
+  database, but the rewrite cannot match the Box-anchored checkpoint.
+  Events after the last seal are worker-trusted until the next seal.
 - Check-in challenges are single-use; replays and future client clocks are
   refused. Audit and manifest chains make tampering detectable.
 - Known limit, stated plainly: the Box connector can reach the whole Box
