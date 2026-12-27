@@ -153,15 +153,33 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
         sealed_at = (manifest_entry.get("created_at")
                      or manifest_entry.get("modified_at"))
         sealed_source = "Box object timestamp" if sealed_at else None
+    if sealed_at:
+        # Normalize any offset to UTC so the page label stays true.
+        from datetime import datetime, timezone
+        try:
+            parsed = datetime.fromisoformat(
+                sealed_at.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            sealed_at = parsed.astimezone(timezone.utc).strftime(
+                "%Y-%m-%dT%H:%M:%SZ")
+        except ValueError:
+            pass
     refusals = []
     for e in (audit_entries or []):
         if e.get("kind") in ("recipient_code_refused",
                              "retrieval_refused_unreleased",
                              "packet_retrieved"):
+            detail = e.get("detail") or {}
+            # Older refusal events predate the explicit flag; those
+            # code paths never called Box either.
+            touched = detail.get("box_touched")
+            if touched is None:
+                touched = e.get("kind") == "packet_retrieved"
             refusals.append({
                 "at_iso": e.get("at_iso"), "kind": e.get("kind"),
-                "tier_index": (e.get("detail") or {}).get("tier_index"),
-                "box_touched": (e.get("detail") or {}).get("box_touched"),
+                "tier_index": detail.get("tier_index"),
+                "box_touched": touched,
                 "hash": e.get("hash")})
     anchor_block = None
     if anchor:
