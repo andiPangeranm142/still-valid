@@ -1,5 +1,5 @@
 {
-  "tested_at_utc": "2026-12-27T19:46:02.871575+00:00",
+  "tested_at_utc": "2026-12-27T20:16:15.936591+00:00",
   "gateway": "https://still-valid-recipient-camjo.sprites.app",
   "release_attested": true,
   "cases": [
@@ -29,7 +29,9 @@
       "pass": true
     }
   ],
-  "packet_file": "sealed-packet-tier0-34d09ef49231.json",
-  "file_sha256": "34d09ef49231b1eb16007292d10ee0acbbba2f3707985e0fbc0f0f2bec408374",
-  "manifest_root": "2e7e9463fd06b5790855f2bcc588f40a2a5c92cdbe114466929c00f9c2bf3439"
+  "packet_file": "sealed-packet-tier0-30222e939a9d.json",
+  "file_sha256": "30222e939a9d756b81636ed1855129f3ec39ddf99ad23b4ba152bfcbfbbb2677",
+  "manifest_root": "2e7e9463fd06b5790855f2bcc588f40a2a5c92cdbe114466929c00f9c2bf3439",
+  "packet_instance_id": "pkt-b2f81baf74a477937022e4e3e20b6eb2",
+  "aad_binding": "tier and packet instance"
 }
