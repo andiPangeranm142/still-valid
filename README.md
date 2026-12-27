@@ -7,6 +7,8 @@ set, and Still Valid releases encrypted sealed packets from Box to the
 people you trust, in stages, each after a cooling-off window one check-in
 can cancel.
 
+Live demo: https://still-valid-demo-camjo.sprites.app
+
 Fly.io Hack-mas 2026. Deterministic, no LLM, no paid services, Python
 standard library only. The interface is a vigil: a dark stage, one glowing
 sealed letter, a crimson wax seal that presses in when presence is proven.

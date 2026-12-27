@@ -1,6 +1,6 @@
 Still Valid test evidence
-generated_at_utc: 2026-12-27T17:16:11.241692Z
-git_commit: 7177cba425c90d69fe3ace966ebb0bf4d19a07fe
+generated_at_utc: 2026-12-27T18:05:05.879039Z
+git_commit: 6e677947f5a87026faf5d9dbe7ef120ef6016819
 working_tree_dirty: False
 python: 3.12.3
 
@@ -39,8 +39,12 @@ test_code_entropy_and_hash_only (test_recipient.TestRecipientGate.test_code_entr
 test_expiry_and_unconfigured_refused (test_recipient.TestRecipientGate.test_expiry_and_unconfigured_refused) ... ok
 test_rate_limit_lockout_and_reset (test_recipient.TestRecipientGate.test_rate_limit_lockout_and_reset) ... ok
 test_tier_isolation (test_recipient.TestRecipientGate.test_tier_isolation) ... ok
+test_premature_refused_even_with_right_code (test_recipient.TestRehearsalRetrieve.test_premature_refused_even_with_right_code) ... ok
+test_right_code_decrypts_synthetic_packet (test_recipient.TestRehearsalRetrieve.test_right_code_decrypts_synthetic_packet) ... ok
+test_tier_isolation_and_release_days (test_recipient.TestRehearsalRetrieve.test_tier_isolation_and_release_days) ... ok
+test_wrong_code_refused_after_release (test_recipient.TestRehearsalRetrieve.test_wrong_code_refused_after_release) ... ok
 
 ----------------------------------------------------------------------
-Ran 24 tests in 1.283s
+Ran 28 tests in 1.212s
 
 OK
