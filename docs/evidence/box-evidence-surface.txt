@@ -1,0 +1,39 @@
+Still Valid public Box evidence surface
+evidence_page: https://still-valid-recipient-camjo.sprites.app/evidence
+evidence_api: https://still-valid-recipient-camjo.sprites.app/api/evidence
+manifest_download: https://still-valid-recipient-camjo.sprites.app/api/evidence/manifest
+packet_download: https://still-valid-recipient-camjo.sprites.app/api/evidence/packet/<tier>
+
+Why: an outside checker could prove retrieval through the gateway but
+could not independently inspect the Box ciphertext objects or the
+manifest. This surface closes that gap without exposing plaintext,
+the packet key, or any recipient code. The gateway still has no Box
+access; the private worker reads the objects back from Box and serves
+only hashes, metadata, and the raw ciphertext and manifest files.
+
+Verified live from outside, no Fly login, 2026-12-27 UTC evening:
+  evidence page: 200
+  api evidence: 200, synthetic true
+  manifest sealed-manifest-4be22ab1038b.json, 3592 bytes,
+    sha256 4be22ab1038bf3932b237cdcaab5928653984288189f1b9e655a581315f2bd9a,
+    root 2e7e9463fd06b5790855f2bcc588f40a2a5c92cdbe114466929c00f9c2bf3439,
+    hash chain valid true
+  tier0 released true, sealed-packet-tier0-34d09ef49231.json, 715 bytes,
+    ChaCha20-Poly1305, sha256 matches manifest true
+  tier1 released false, sealed-packet-tier1-50f5d2f2a4f4.json, 878 bytes,
+    ChaCha20-Poly1305, sha256 matches manifest true
+  tier2 released false, sealed-packet-tier2-27d257d6f489.json, 856 bytes,
+    ChaCha20-Poly1305, sha256 matches manifest true
+  downloaded manifest and tier0 packet files hash to exactly the
+    declared SHA-256 values; the packet file holds ciphertext only,
+    no readable packet body
+  correct tier0 code retrieval: 200, file_sha256 matches evidence,
+    item_hashes match the manifest items, manifest root matches
+  wrong code: 403; premature tier1 with its correct code: 403
+  worker URL without auth: 302; demo: 200
+  tests: 34/34 locally and on the worker Sprite
+
+Honest limits: the proof instance, people, and packets are synthetic
+and labeled. Outside evidence is operator proof, not an adopter.
+Titles and hashes are public on this surface by design; bodies are not.
+The worker remains the trust boundary.
