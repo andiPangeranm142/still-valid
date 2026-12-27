@@ -20,7 +20,7 @@ Sprite allowed to use the Box connector; it seals the packet manifest into
 Box through the gateway and reads it back to verify the hash, while the Box
 token never enters a Sprite. A daily automation wakes the worker, ticks the
 silence machine, and lets it sleep. Deterministic, no LLM, no paid services.
-14 tests pass, including 300 randomized held-out scenarios with zero false
+17 tests pass, including 300 randomized held-out scenarios with zero false
 releases.
 
 ## Links to fill at submit time

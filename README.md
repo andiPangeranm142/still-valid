@@ -5,7 +5,7 @@
 Still Valid is a personal agent that acts when its owner goes silent. The
 owner checks in periodically to prove they are still here. If silence passes
 the thresholds the owner set, the agent escalates in stages and opens sealed
-packets in Box for trusted people — slowly, reversibly, and only after a
+packets in Box for trusted people. slowly, reversibly, and only after a
 cooling-off window that one check-in can cancel as a false alarm.
 
 Built for Fly.io Hack-mas 2026. Deterministic, no LLM, no paid services.
@@ -39,9 +39,9 @@ Python standard library only.
 
 ## Two Sprites, one key
 
-- `still-valid-demo` — public demo, synthetic labeled people and packets,
+- `still-valid-demo`. public demo, synthetic labeled people and packets,
   **restricted from Box** by connector access policy.
-- `still-valid-worker` — private, the only Sprite on the Box connector
+- `still-valid-worker`. private, the only Sprite on the Box connector
   policy (name prefix). It seals the packet manifest into Box through the
   Sprites connector gateway and reads it back to verify the hash. The Box
   OAuth token never enters either Sprite. Box Sign is never used.
