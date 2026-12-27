@@ -1,10 +1,12 @@
 """External recipient gateway. Public, minimal, no secrets.
 
-This Sprite has no Box connector access and no packet key. It serves one
-page and forwards one request shape to the private worker's internal
-`retrieve` service over the Sprites service grant. The worker stays the
-only Box recipient and the only release authority; this gateway can ask,
-it cannot decide.
+This Sprite has no Box connector access and no packet key. It serves the
+recipient page, the public evidence page, and forwards two request
+shapes to the private worker's internal `retrieve` service over the
+Sprites service grant: retrieval, and the read-only evidence surface
+(manifest hash chain and Box ciphertext objects with their hashes and
+raw ciphertext files). The worker stays the only Box recipient and the
+only release authority; this gateway can ask, it cannot decide.
 """
 from __future__ import annotations
 
@@ -18,21 +20,28 @@ WORKER = os.environ.get(
     "STILL_VALID_WORKER_INTERNAL_URL",
     "http://retrieve--still-valid-worker--default.sprite.internal").rstrip("/")
 
-PAGE = b"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Still Valid recipient</title>
-<style>
+STYLE = """
 body{margin:0;background:#05070b;color:#ece5d8;font-family:Georgia,serif;
 display:flex;min-height:100vh;align-items:center;justify-content:center}
-main{max-width:30rem;padding:2rem}
+main{max-width:30rem;padding:2rem;width:100%;box-sizing:border-box}
 h1{font-weight:normal;font-size:2rem;line-height:1.15}
-p{color:#b8b0a0;line-height:1.5}
+p,li{color:#b8b0a0;line-height:1.5}
+a{color:#e8c9a0}
 label{display:block;margin:1rem 0 .3rem;color:#b8b0a0}
 select,input,button{width:100%;box-sizing:border-box;padding:.8rem;font-size:1rem;
 background:#10131c;color:#ece5d8;border:1px solid #3a3f52;border-radius:.4rem}
-button{margin-top:1.2rem;background:#a11f35;border:0;cursor:pointer}
-pre{white-space:pre-wrap;background:#10131c;padding:1rem;border-radius:.4rem}
-</style></head><body><main>
+button{margin-top:1.2rem;background:#a11f35;border:0;cursor:pointer;color:#fff}
+pre{white-space:pre-wrap;word-break:break-all;background:#10131c;
+padding:1rem;border-radius:.4rem;font-size:.8rem}
+.mono{font-family:ui-monospace,monospace;font-size:.78rem;word-break:break-all}
+.card{border:1px solid #3a3f52;border-radius:.6rem;padding:1rem;margin:1rem 0}
+.ok{color:#7fd6b8}.bad{color:#ff8f9d}
+"""
+
+PAGE = ("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+        "<title>Still Valid recipient</title><style>" + STYLE + """</style></head>
+<body><main>
 <h1>A packet was left for you.</h1>
 <p>If its tier has released, your recipient code opens it here. No account,
 no login. The code was given to you separately; this page never sees Box.</p>
@@ -43,6 +52,8 @@ no login. The code was given to you separately; this page never sees Box.</p>
 <input id="code" autocomplete="off" spellcheck="false">
 <button id="open">Open packet</button>
 <pre id="out" aria-live="polite"></pre>
+<p><a href="/evidence">Check the proof yourself</a>: the manifest hash
+chain and the Box ciphertext objects, open to anyone, no code needed.</p>
 <script>
 document.getElementById('open').onclick = async () => {
   const out = document.getElementById('out');
@@ -54,31 +65,147 @@ document.getElementById('open').onclick = async () => {
   const data = await res.json();
   out.textContent = data.ok
     ? data.packet.items.map(i => i.title + '\\n' + i.body).join('\\n\\n')
+      + '\\n\\nBox file: ' + data.file_name
+      + '\\nFile SHA-256: ' + data.file_sha256
+      + '\\nItem hashes: ' + data.item_hashes.join(', ')
+      + '\\nManifest root: ' + data.manifest_root
+      + '\\nCompare these with the evidence page.'
     : (data.error || 'Refused.');
 };
-</script></main></body></html>"""
+</script></main></body></html>""").encode()
+
+EVIDENCE_PAGE = ("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+                 "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+                 "<title>Still Valid proof</title><style>" + STYLE + """</style></head>
+<body><main style="max-width:44rem">
+<h1>Check the proof yourself.</h1>
+<p>These are the actual objects the private worker read back from Box:
+the hash-chained manifest and one encrypted packet file per tier.
+Every person and packet in this build is synthetic and labeled.
+No plaintext, no key, and no recipient code appear here.
+This gateway has no Box access; it asks the worker, which decides.</p>
+<div id="out" aria-live="polite"><p>Reading Box objects...</p></div>
+<button id="verify">Verify hashes in my browser</button>
+<pre id="vout"></pre>
+<p><a href="/">Open a released packet</a></p>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"]/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let evidence = null;
+async function load() {
+  const res = await fetch('/api/evidence');
+  evidence = await res.json();
+  const out = document.getElementById('out');
+  if (!evidence.ok) { out.innerHTML = '<p class="bad">' +
+    esc(evidence.error || 'Evidence unavailable.') + '</p>'; return; }
+  const m = evidence.manifest;
+  let html = '<div class="card"><h2>Manifest in Box</h2>'
+    + '<p class="mono">' + esc(m.file_name) + '<br>' + m.size_bytes
+    + ' bytes<br>SHA-256 ' + esc(m.sha256) + '<br>Root ' + esc(m.root_hash)
+    + '<br>Sealed ' + esc(m.sealed_at_iso) + ' UTC<br>Hash chain valid: '
+    + m.hash_chain_valid + '</p>'
+    + '<p><a href="/api/evidence/manifest">Download the exact manifest file from Box</a></p></div>';
+  for (const t of evidence.tiers) {
+    const p = t.packet_file || {};
+    html += '<div class="card"><h2>Tier ' + t.tier_index + ': ' + esc(t.name)
+      + '</h2><p>For ' + esc(t.recipient) + '. Silence ' + t.silence_hours
+      + 'h, cooling-off ' + t.cooling_off_hours + 'h. Released: '
+      + '<strong>' + t.released + '</strong></p>'
+      + t.items.map(i => '<p class="mono">' + esc(i.title)
+        + '<br>item ' + esc(i.item_hash)
+        + '<br>chain ' + esc(i.chain_hash) + '</p>').join('')
+      + '<p class="mono">Box object ' + esc(p.file_name) + '<br>'
+      + p.size_bytes + ' bytes, ' + esc(p.encryption)
+      + '<br>SHA-256 ' + esc(p.sha256)
+      + '<br>Matches manifest: ' + p.sha256_matches_manifest
+      + '<br>Ciphertext: ' + esc(p.ciphertext_preview) + '</p>'
+      + '<p><a href="' + esc(p.download_path)
+      + '">Download the exact ciphertext file from Box</a></p></div>';
+  }
+  html += '<div class="card"><h2>How to check</h2><ol>'
+    + evidence.verify_yourself.map(s => '<li>' + esc(s) + '</li>').join('')
+    + '</ol></div>';
+  out.innerHTML = html;
+}
+async function sha256hex(buf) {
+  const digest = await crypto.subtle.digest('SHA-256', buf);
+  return [...new Uint8Array(digest)]
+    .map(b => b.toString(16).padStart(2, '0')).join('');
+}
+document.getElementById('verify').onclick = async () => {
+  const vout = document.getElementById('vout');
+  if (!evidence || !evidence.ok) { vout.textContent = 'Load evidence first.'; return; }
+  vout.textContent = 'Hashing the Box files in your browser...';
+  const lines = [];
+  const check = async (label, path, expected) => {
+    const buf = await (await fetch(path)).arrayBuffer();
+    const got = await sha256hex(buf);
+    lines.push((got === expected ? 'MATCH  ' : 'MISMATCH  ') + label
+      + '\\n  browser SHA-256 ' + got + '\\n  declared        ' + expected);
+  };
+  await check('manifest file', '/api/evidence/manifest', evidence.manifest.sha256);
+  for (const t of evidence.tiers) {
+    await check('tier ' + t.tier_index + ' packet file',
+      t.packet_file.download_path,
+      t.packet_file.sha256_declared_in_manifest);
+  }
+  lines.push('Then retrieve a released tier on the recipient page and '
+    + 'compare its item hashes and manifest root with the cards above.');
+  vout.textContent = lines.join('\\n');
+};
+load();
+</script></main></body></html>""").encode()
+
+
+def _worker_get(path):
+    req = urllib.request.Request(WORKER + path, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=90) as resp:
+            return resp.status, resp.read(), resp.headers
+    except urllib.error.HTTPError as e:
+        return e.code, e.read(), e.headers
 
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def _send(self, code, body, ctype="application/json"):
+    def _send(self, code, body, ctype="application/json", extra=None):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path.split("?")[0] in ("/", "/index.html"):
-            return self._send(200, PAGE, "text/html; charset=utf-8")
-        if self.path.split("?")[0] == "/api/health":
-            return self._send(200, json.dumps(
-                {"ok": True, "mode": "recipient-gateway",
-                 "box_access": False, "packet_key": False}).encode())
-        return self._send(404, b'{"ok":false,"error":"not found"}')
+        path = self.path.split("?")[0]
+        try:
+            if path in ("/", "/index.html"):
+                return self._send(200, PAGE, "text/html; charset=utf-8")
+            if path == "/evidence":
+                return self._send(200, EVIDENCE_PAGE,
+                                  "text/html; charset=utf-8")
+            if path == "/api/health":
+                return self._send(200, json.dumps(
+                    {"ok": True, "mode": "recipient-gateway",
+                     "box_access": False, "packet_key": False}).encode())
+            if path == "/api/evidence" or path.startswith("/api/evidence/"):
+                status, body, headers = _worker_get(
+                    path.replace("/api/evidence", "/evidence", 1))
+                extra = {}
+                if headers.get("Content-Disposition"):
+                    extra["Content-Disposition"] = \
+                        headers["Content-Disposition"]
+                return self._send(status, body,
+                                  headers.get("Content-Type",
+                                              "application/json"), extra)
+            return self._send(404, b'{"ok":false,"error":"not found"}')
+        except Exception as e:
+            return self._send(502, json.dumps(
+                {"ok": False, "error": f"worker unreachable: {e}"}).encode())
 
     def do_POST(self):
         if self.path.split("?")[0] != "/api/retrieve":

@@ -17,7 +17,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from core import (StillValid, simulate, encrypt_packet, decrypt_packet,
-                  phrase_hash, rehearsal_retrieve, packet_aad)
+                  phrase_hash, rehearsal_retrieve, packet_aad, canonical,
+                  sha256_hex, iso_utc)
 
 MODE = os.environ.get("STILL_VALID_MODE", "demo")
 DB = os.environ.get("STILL_VALID_DB", "/home/sprite/still-valid.db")
@@ -185,7 +186,43 @@ def box_retrieve(tier_index: int, recipient_code: str) -> dict:
         return {"ok": False, "error": str(e)}
     return {"ok": True, "tier_index": tier_index, "file_name": entry["name"],
             "file_id": entry["id"], "packet": opened,
+            "file_sha256": hashlib.sha256(raw).hexdigest(),
+            "item_hashes": [sha256_hex(canonical(
+                {"tier": tier_index, "title": item["title"],
+                 "body": item["body"]}))
+                for item in opened["items"]],
+            "manifest_root": SV.manifest()["root_hash"],
             "retrieved_from": "Box ciphertext, decrypted on the private worker"}
+
+
+def _evidence():
+    """(summary, files) from the Box objects, or an error dict."""
+    got = _box()
+    if isinstance(got, dict):
+        return got, {}
+    box, packets, inbox, still, disc = got
+    from evidence import collect_evidence
+    entries = box.list_folder(packets["id"]).get("entries", [])
+    return collect_evidence(entries, box.download, SV.verify_manifest,
+                            SV.tier_released, iso_utc(time.time()))
+
+
+def box_evidence() -> dict:
+    """Public proof summary: manifest chain, Box ciphertext objects,
+    hashes, release status. No plaintext, no key, no code."""
+    summary, _files = _evidence()
+    return summary
+
+
+def box_evidence_file(kind: str):
+    """Raw Box file bytes for independent hashing: "manifest" or
+    "tier<N>". Returns (file_name, bytes) or an error dict."""
+    summary, files = _evidence()
+    if not summary.get("ok"):
+        return summary
+    if kind not in files:
+        return {"ok": False, "error": "evidence file not found"}
+    return files[kind]
 
 
 class Handler(BaseHTTPRequestHandler):

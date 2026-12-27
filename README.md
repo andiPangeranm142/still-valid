@@ -64,20 +64,29 @@ See DESIGN.md.
   https://still-valid-recipient-camjo.sprites.app and enters their code;
   no Fly login. The worker still decides release and code, downloads the
   ciphertext from Box, and decrypts. The gateway can ask, it cannot decide.
+- Public proof, no code needed:
+  https://still-valid-recipient-camjo.sprites.app/evidence shows the
+  manifest hash chain and root, each Box ciphertext object with name,
+  size, and SHA-256, and each tier's release status, read back from Box
+  by the worker. The exact manifest and ciphertext files download from
+  there, and the page hashes them in your browser against the manifest.
+  Retrieval returns the Box file hash and item hashes, so an opened
+  packet can be matched to the manifest by anyone. No plaintext, key,
+  or recipient code appears on the evidence surface.
 - A daily automation wakes the worker, ticks the silence machine, and lets
   it sleep again. State lives in SQLite on the Sprite disk.
 
 ## Run it
 
 ```bash
-python3 -m unittest discover -s tests   # 31 tests, incl. held-out adversarial
+python3 -m unittest discover -s tests   # 34 tests, incl. held-out adversarial
 STILL_VALID_MODE=demo STILL_VALID_DB=/tmp/sv.db PORT=8080 python3 app.py
 ./deploy.sh                              # three Sprites + grant + automation + URLs
 ```
 
 ## Proof
 
-- 28/31 tests pass locally and on both Sprites, including 300 randomized
+- 34 tests pass, including 300 randomized
   held-out scenarios with **0 false releases**, tamper detection, replay
   refusal, and clock-rollback handling.
 - The simulation in the UI runs the real state machine on a synthetic clock

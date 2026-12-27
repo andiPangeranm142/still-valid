@@ -12,7 +12,8 @@ against the worker, and we do not claim it is.
 | Attacker | What they try | What stops them |
 | --- | --- | --- |
 | Stranger on the public demo | Read a packet, reach Box | Demo data is synthetic and labeled. The demo Sprite has no Box access under the connector policy. |
-| Stranger on the recipient gateway | Reach Box, open a packet, call worker endpoints | The gateway has no Box access and no packet key. It forwards one retrieval shape over a service grant to the worker internal retrieve service, which exposes retrieval alone. Release and code checks run on the worker before Box is touched. |
+| Stranger on the recipient gateway | Reach Box, open a packet, call worker endpoints | The gateway has no Box access and no packet key. It forwards retrieval and the read-only evidence surface over a service grant to the worker internal retrieve service, which exposes those alone. Release and code checks run on the worker before Box is touched. |
+| Stranger on the evidence page | Learn packet contents from the public proof | Evidence publishes titles, hashes, ciphertext objects, and release status only. Packet bodies, the packet key, and recipient codes never appear. In this build the people and packets are synthetic and labeled, so titles reveal nothing real. |
 | Impatient recipient | Open a tier before it releases | Release needs the silence threshold and the full cooling-off. Early retrieval is refused. |
 | Recipient with the wrong tier code | Use a tier 0 code on tier 1 | Codes are per tier, and the tier is bound into the packet MAC. A tier 0 code cannot open another tier. |
 | Code guesser | Brute force a recipient code | Codes carry at least 128 bits of entropy. Only SHA-256 hashes sit on the worker. Five failures inside an hour lock that tier for an hour. |

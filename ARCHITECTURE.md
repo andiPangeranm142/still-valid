@@ -13,7 +13,7 @@
                                   ▼
  owner ── check-in ──► still-valid-worker (private)
                          │  retrieve service (internal only, port 8081):
-                         │  retrieval endpoint alone, nothing else
+                         │  retrieval + read-only evidence, nothing else
                          │  SQLite state machine (core.py)
                          │  daily automation: wake → tick → sleep
                          ▼
@@ -30,10 +30,15 @@
   both. Hash-chained sealed manifest and append-only audit. Monotonic clock
   guard. Simulation runs this same code on a synthetic clock.
 - `app.py`: HTTP service, one codebase, `demo` / `worker` modes.
-- `gateway.py`: public recipient gateway. One page, one forwarded
-  request shape, no Box access, no packet key.
-- `retrieve_service.py`: worker internal service, retrieval endpoint
-  alone, reachable only through the service grant.
+- `gateway.py`: public recipient gateway. Recipient page plus the
+  public evidence page, two forwarded request shapes (retrieval and
+  read-only evidence), no Box access, no packet key.
+- `retrieve_service.py`: worker internal service, retrieval and
+  evidence endpoints alone, reachable only through the service grant.
+- `evidence.py`: builds the public proof surface from the Box objects:
+  manifest hash chain and root, ciphertext object names, sizes, and
+  SHA-256 hashes, tier release status, and the raw Box files for
+  independent hashing. No plaintext, key, or code.
   Demo mode refuses Box sealing and allows policy edits + tamper demo;
   worker mode seals into Box and locks policy editing.
 - `box_client.py`: Box through the Sprites gateway. Discovers the gateway
