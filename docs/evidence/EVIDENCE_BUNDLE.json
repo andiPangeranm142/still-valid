@@ -3,39 +3,45 @@
   "synthetic": true,
   "note": "Downloadable evidence bundle for judges. Every hash here can be checked against the Box shared link, the live evidence API, and docs/evidence/verify_evidence.py in a public clone. People and packets are synthetic and labeled; outside evidence is operator proof, not adopter proof.",
   "manifest": {
-    "file_name": "sealed-manifest-4be22ab1038b.json",
-    "box_file_id": "2682722934016",
-    "sha256": "4be22ab1038bf3932b237cdcaab5928653984288189f1b9e655a581315f2bd9a",
-    "size_bytes": 3592,
+    "file_name": "sealed-manifest-368e6158fd6d.json",
+    "box_file_id": "2682842826154",
+    "sha256": "368e6158fd6d842f3c1e3648ed8866510d76f310121cbf4b3db73e5eb0544720",
+    "size_bytes": 3796,
     "root": "2e7e9463fd06b5790855f2bcc588f40a2a5c92cdbe114466929c00f9c2bf3439",
-    "anchored_at_iso": "2026-12-27T18:52:57Z",
+    "anchored_at_iso": "2026-12-27T20:14:46Z",
     "anchor_commit": "cee6a72299e2d0a5cf39c71659a3b0456b9d3281"
   },
   "ciphertext_objects": [
     {
       "tier_index": 0,
-      "file_name": "sealed-packet-tier0-34d09ef49231.json",
-      "box_file_id": "2682719252660",
-      "sha256": "34d09ef49231b1eb16007292d10ee0acbbba2f3707985e0fbc0f0f2bec408374",
-      "size_bytes": 715,
+      "file_name": "sealed-packet-tier0-30222e939a9d.json",
+      "box_file_id": "2682841312476",
+      "sha256": "30222e939a9d756b81636ed1855129f3ec39ddf99ad23b4ba152bfcbfbbb2677",
+      "size_bytes": 847,
+      "packet_instance_id": "pkt-b2f81baf74a477937022e4e3e20b6eb2",
+      "aad_binding": "tier and packet instance",
       "released_at_anchor": true,
       "seal": "v2 ChaCha20-Poly1305"
     },
     {
       "tier_index": 1,
-      "file_name": "sealed-packet-tier1-50f5d2f2a4f4.json",
-      "box_file_id": "2682722791018",
-      "sha256": "50f5d2f2a4f4e34ed2376dc405e4aa056ac761a88b7ee22d9fd71415a1d94f24",
-      "size_bytes": 878,
+      "file_name": "sealed-packet-tier1-f5dd4528c2a1.json",
+      "box_file_id": "2682842766154",
+      "sha256": "f5dd4528c2a1f8b37ab7b2187d584e639e4e34cad1b8c57369e6e7fa156dd427",
+      "size_bytes": 1010,
+      "packet_instance_id": "pkt-1318ac1f0bc5d9f7828a384ffb854f0e",
+      "aad_binding": "tier and packet instance",
       "released_at_anchor": false,
       "seal": "v2 ChaCha20-Poly1305"
     },
     {
       "tier_index": 2,
-      "file_name": "sealed-packet-tier2-27d257d6f489.json",
-      "box_file_id": "2682723410022",
-      "sha256": "27d257d6f4896df73731e86c3bf9b83acbecb6cfd11458764b39f0e10c30ad83",
-      "size_bytes": 856,
+      "file_name": "sealed-packet-tier2-32e48587100a.json",
+      "box_file_id": "2682842766180",
+      "sha256": "32e48587100a8f08acf7204ee0d8a629fd881b41fa49527a95b0c34d24665702",
+      "size_bytes": 988,
+      "packet_instance_id": "pkt-cf2f2484a384b457c3acdcf2f846f9f5",
+      "aad_binding": "tier and packet instance",
       "released_at_anchor": false,
       "seal": "v2 ChaCha20-Poly1305"
     }
@@ -45,7 +51,7 @@
     "sealed_folder_id": "451413140439",
     "shared_link_view_only": "https://app.box.com/s/a5ux7b5is8s8ibm0plva16tdat3b4ygt",
     "metadata_export": "docs/evidence/box-objects.json",
-    "contents_scan": "21 files in Claim Packets, all sealed-manifest-*.json or sealed-packet-tier*-*.json; packet files hold ciphertext only (ChaCha20-Poly1305 v2 current, HMAC-SHA256-CTR+EtM v1 older seals), manifests hold titles and hashes; scanned 2026-12-27, no plaintext body, no secret, no recipient code, no phrase, no personal data; Inbox empty"
+    "contents_scan": "25 files in Claim Packets, all sealed-manifest-*.json or sealed-packet-tier*-*.json; packet files hold ciphertext only (ChaCha20-Poly1305 v2 current with tier and per-instance packet identity as AEAD associated data, HMAC-SHA256-CTR+EtM v1 older seals), manifests hold titles and hashes; scanned 2026-12-28, no plaintext body, no secret, no recipient code, no phrase, no personal data; Inbox empty"
   },
   "outside_authorization_cases": [
     {
