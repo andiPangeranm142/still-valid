@@ -147,8 +147,8 @@
            the evidence surface. <strong>Private worker</strong> is the only
            Sprite on the Box connector policy and the only release authority.
            It encrypts each packet with ChaCha20-Poly1305 before upload, so
-           <strong>Box</strong> holds ciphertext and the hash-chained manifest,
-           never plaintext. After a tier releases, the recipient enters their
+           <strong>Box</strong> stores encrypted packet payloads alongside the
+           hash-chained manifest. After a tier releases, the recipient enters their
            per-tier code at the gateway, the worker downloads the ciphertext
            from Box and decrypts it there. Early or wrong-code retrieval is
            refused before Box is touched.</p>
