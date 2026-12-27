@@ -40,7 +40,7 @@ class BoxGateway:
 
     def list_folder(self, folder_id: str = "0") -> dict:
         status, body = self._request(
-            "GET", f"/2.0/folders/{folder_id}/items?fields=id,name,type,size,sha1")
+            "GET", f"/2.0/folders/{folder_id}/items?fields=id,name,type,size,sha1,created_at,modified_at")
         if status != 200:
             raise RuntimeError(f"Box list folder {folder_id} failed: {status} {body[:200]!r}")
         return json.loads(body)

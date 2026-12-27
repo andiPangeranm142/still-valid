@@ -12,6 +12,7 @@ against the worker, and we do not claim it is.
 | Attacker | What they try | What stops them |
 | --- | --- | --- |
 | Stranger on the public demo | Read a packet, reach Box | Demo data is synthetic and labeled. The demo Sprite has no Box access under the connector policy. |
+| Stranger on the recipient gateway | Reach Box, open a packet, call worker endpoints | The gateway has no Box access and no packet key. It forwards one retrieval shape over a service grant to the worker internal retrieve service, which exposes retrieval alone. Release and code checks run on the worker before Box is touched. |
 | Impatient recipient | Open a tier before it releases | Release needs the silence threshold and the full cooling-off. Early retrieval is refused. |
 | Recipient with the wrong tier code | Use a tier 0 code on tier 1 | Codes are per tier, and the tier is bound into the packet MAC. A tier 0 code cannot open another tier. |
 | Code guesser | Brute force a recipient code | Codes carry at least 128 bits of entropy. Only SHA-256 hashes sit on the worker. Five failures inside an hour lock that tier for an hour. |
@@ -70,16 +71,14 @@ Decryption happens on the worker, after release, with the packet key.
 
 ## Encryption, and its limits
 
-Packets are encrypted on the worker with Python standard library only:
-an HMAC-SHA256 keystream in counter mode, a fresh 128-bit random nonce
-per packet, and encrypt-then-MAC. The MAC covers a domain label, the
-tier as associated data, the nonce, and the ciphertext. A fresh nonce
-per packet means the same plaintext never produces the same ciphertext,
-and a packet cannot be replayed as a different tier.
+Packets are encrypted on the worker with ChaCha20-Poly1305 AEAD from
+the maintained `cryptography` package: a fresh 96-bit random nonce per
+packet, tier and packet identity as associated data. A fresh nonce per
+packet means the same plaintext never produces the same ciphertext, and
+a packet cannot be replayed as a different tier. Tamper, wrong-key, and
+wrong-tier cases are tested. Packets sealed before this migration used
+a stdlib construction and still decrypt; new seals are always AEAD.
 
-Honest limit: this is a hand-rolled construction, chosen because the
-build allows no third-party packages. It is authenticated and tested,
-including tamper and tier-isolation cases. It is not a vetted AEAD
-library, and a production version should swap in one. The design keeps
-that swap small: encryption and decryption sit behind one module, and
-nothing else in the system depends on the construction.
+Honest limit: a vetted algorithm is not a security review of this
+system. Key custody still concentrates on the worker, and no
+independent audit has reviewed the whole path.

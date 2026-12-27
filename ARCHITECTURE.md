@@ -6,7 +6,14 @@
                                             synthetic, no Box access
                                             (connector policy: restricted)
 
+ recipient (no Fly login) ──► still-valid-recipient (public gateway)
+                                  │  no Box access, no packet key
+                                  │  service grant: role=recipient
+                                  │  may call retrieve on role=worker
+                                  ▼
  owner ── check-in ──► still-valid-worker (private)
+                         │  retrieve service (internal only, port 8081):
+                         │  retrieval endpoint alone, nothing else
                          │  SQLite state machine (core.py)
                          │  daily automation: wake → tick → sleep
                          ▼
@@ -22,7 +29,11 @@
   Tiers arm at silence thresholds, wait out cooling-off, release only after
   both. Hash-chained sealed manifest and append-only audit. Monotonic clock
   guard. Simulation runs this same code on a synthetic clock.
-- `app.py`: stdlib HTTP service, one codebase, `demo` / `worker` modes.
+- `app.py`: HTTP service, one codebase, `demo` / `worker` modes.
+- `gateway.py`: public recipient gateway. One page, one forwarded
+  request shape, no Box access, no packet key.
+- `retrieve_service.py`: worker internal service, retrieval endpoint
+  alone, reachable only through the service grant.
   Demo mode refuses Box sealing and allows policy edits + tamper demo;
   worker mode seals into Box and locks policy editing.
 - `box_client.py`: Box through the Sprites gateway. Discovers the gateway
@@ -40,9 +51,10 @@
 - Connector access policy grants Box only to Sprites named
   `still-valid-worker*`. Discovery on the demo Sprite returns `restricted`.
 - The Box token never enters a Sprite; the gateway attaches it.
-- Packet bodies are encrypted on the worker before upload (HMAC-SHA256
-  counter-mode keystream, fresh 128-bit nonce, encrypt-then-MAC over
-  domain label, tier associated data, nonce, and ciphertext), so Box
+- Packet bodies are encrypted on the worker before upload
+  (ChaCha20-Poly1305 AEAD from the maintained `cryptography` package,
+  fresh 96-bit random nonce, tier and packet identity as associated
+  data), so Box
   custody is ciphertext plus the hash-chained manifest, never plaintext.
   The 256-bit packet key lives only in the worker environment. Bodies are
   never served before their tier releases. After release, retrieval needs
@@ -50,7 +62,10 @@
   SHA-256 hash configured per tier on the worker, optional expiry, and a
   lockout of one hour after five failures inside one hour. The code
   authorizes retrieval; it is not the decryption key. The worker
-  downloads the ciphertext from Box and decrypts it there.
+  downloads the ciphertext from Box and decrypts it there. External
+  recipients reach that retrieval through the public gateway and the
+  internal service grant, never through the worker URL, which stays
+  authenticated. Authorization runs before Box is touched.
 - The trusted audit checkpoint (manifest root plus audit head) is sealed
   into Box with the manifest. A compromised worker can rewrite its local
   database, but the rewrite cannot match the Box-anchored checkpoint.

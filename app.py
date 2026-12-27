@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from core import (StillValid, simulate, encrypt_packet, decrypt_packet,
-                  phrase_hash, rehearsal_retrieve)
+                  phrase_hash, rehearsal_retrieve, packet_aad)
 
 MODE = os.environ.get("STILL_VALID_MODE", "demo")
 DB = os.environ.get("STILL_VALID_DB", "/home/sprite/still-valid.db")
@@ -93,7 +93,7 @@ def box_seal() -> dict:
             {"tier_index": i, "tier": tier.name, "recipient": tier.recipient,
              "synthetic": True, "items": tier.contents},
             sort_keys=True).encode()
-        blob = encrypt_packet(key, plaintext, f"tier:{i}".encode())
+        blob = encrypt_packet(key, plaintext, packet_aad(i))
         payload = json.dumps(
             {"product": "Still Valid", "synthetic": True, "tier_index": i,
              "tier": tier.name, "recipient": tier.recipient,
@@ -108,7 +108,7 @@ def box_seal() -> dict:
             return {"ok": False, "error": f"Box read-back hash mismatch for tier {i}"}
         # Prove the ciphertext in Box decrypts to the sealed contents.
         opened = json.loads(decrypt_packet(
-            key, json.loads(back)["packet"], f"tier:{i}".encode()))
+            key, json.loads(back)["packet"], packet_aad(i)))
         if opened["items"] != tier.contents:
             return {"ok": False, "error": f"Box packet decrypt mismatch for tier {i}"}
         packet_files.append({"tier_index": i, "file_name": name,
@@ -142,10 +142,7 @@ def box_retrieve(tier_index: int, recipient_code: str) -> dict:
     """Recipient retrieval: only after the tier has released, only with the
     recipient code whose hash is configured on the worker. Downloads the
     ciphertext from Box and decrypts it on the worker."""
-    got = _box()
-    if isinstance(got, dict):
-        return got
-    box, packets, inbox, still, disc = got
+    # Authorization first: Box is not touched until release and code pass.
     # One recipient code per tier: only its SHA-256 hash is configured,
     # in STILL_VALID_RECIPIENT_SHA256_TIER<N>, with an optional expiry in
     # STILL_VALID_RECIPIENT_EXPIRES_TIER<N> (epoch seconds, UTC). The
@@ -167,6 +164,10 @@ def box_retrieve(tier_index: int, recipient_code: str) -> dict:
                                     expires_at=expires_at)
     if not gate["ok"]:
         return gate
+    got = _box()
+    if isinstance(got, dict):
+        return got
+    box, packets, inbox, still, disc = got
     key = _packet_key()
     if key is None:
         return {"ok": False, "error": "packet key is not configured on the private worker"}
@@ -175,11 +176,11 @@ def box_retrieve(tier_index: int, recipient_code: str) -> dict:
     candidates = [e for e in entries if e.get("name", "").startswith(prefix)]
     if not candidates:
         return {"ok": False, "error": "sealed packet not found in Box"}
-    entry = sorted(candidates, key=lambda e: e["name"])[-1]
+    entry = sorted(candidates, key=lambda e: (e.get("modified_at") or e.get("created_at") or "", e["name"]))[-1]
     raw = box.download(entry["id"])
     blob = json.loads(raw)["packet"]
     try:
-        opened = json.loads(decrypt_packet(key, blob, f"tier:{tier_index}".encode()))
+        opened = json.loads(decrypt_packet(key, blob, packet_aad(tier_index)))
     except ValueError as e:
         return {"ok": False, "error": str(e)}
     return {"ok": True, "tier_index": tier_index, "file_name": entry["name"],

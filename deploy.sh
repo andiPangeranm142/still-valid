@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Deploy Still Valid to both Sprites. Demo is public + synthetic + no Box.
-# Worker stays private and is the only Sprite on the Box connector policy.
+# Deploy Still Valid to three Sprites. Demo and recipient gateway are
+# public with no Box access. Worker stays private, is the only Sprite on
+# the Box connector policy, and exposes retrieval internally by grant.
 set -euo pipefail
 cd "$(dirname "$0")"
 BIN="${SPRITE_BIN:-$HOME/workspace/goals/menang-fly-io-hack-mas-2026/hidden_files/tools/bin/sprite}"
 ORG="andi-pangeran-maulana"
 TAR="$(mktemp /tmp/still-valid-XXXXXX.tar.gz)"
 tar --exclude='__pycache__' --exclude='*.db' --exclude='docs/qa' -czf "$TAR" \
-  app.py core.py box_client.py tick.py static tests README.md ARCHITECTURE.md DESIGN.md
+  app.py core.py box_client.py tick.py gateway.py retrieve_service.py requirements.txt static tests README.md ARCHITECTURE.md DESIGN.md docs/THREAT_MODEL.md docs/evidence
 echo "bundle: $(du -h "$TAR" | cut -f1)"
 
 deploy() {
@@ -34,6 +35,7 @@ deploy() {
     sudo tar -xzf /home/sprite/still-valid.tar.gz -C /home/sprite/still-valid
     sudo chown -R sprite:sprite /home/sprite/still-valid
     cd /home/sprite/still-valid
+    pip3 install -q --user -r requirements.txt
     python3 -m unittest discover -s tests 2>&1 | tail -3
     sprite-env services delete http 2>/dev/null || true
     sprite-env services create http --cmd python3 --args app.py \
@@ -45,6 +47,23 @@ deploy() {
 }
 deploy still-valid-demo demo
 deploy still-valid-worker worker
+# Recipient gateway: public, no Box, no key, forwards to worker retrieve.
+"$BIN" file push -p -o "$ORG" -s still-valid-recipient "$TAR" /home/sprite/still-valid.tar.gz
+"$BIN" exec -o "$ORG" -s still-valid-recipient --no-stdin -- sh -c '
+  mkdir -p /home/sprite/still-valid
+  sudo tar -xzf /home/sprite/still-valid.tar.gz -C /home/sprite/still-valid
+  sudo chown -R sprite:sprite /home/sprite/still-valid
+  sprite-env services delete http 2>/dev/null || true
+  sprite-env services create http --cmd python3 --args gateway.py \
+    --dir /home/sprite/still-valid --http-port 8080 \
+    --env PORT=8080,STILL_VALID_WORKER_INTERNAL_URL=http://retrieve--still-valid-worker--default.sprite.internal
+  sleep 2; curl -s http://localhost:8080/api/health; echo
+'
+"$BIN" config update -o "$ORG" -s still-valid-recipient --url-auth public
+# Service grant: recipient gateway may call worker retrieve service only.
+"$BIN" api -o "$ORG" /v1/service-grants -- -s -X POST \
+  -H 'Sprites-Api-Version: 2026-12-01' -H 'Content-Type: application/json' \
+  -d '{"id":"still-valid-recipient-retrieve","service_name":"retrieve","description":"Recipient gateway may call worker retrieve only","source":{"labels_all":["role=recipient"]},"target":{"labels_all":["role=worker"]}}' || true
 
 # Worker daily automation: wake, tick the silence machine, sleep again.
 "$BIN" exec -o "$ORG" -s still-valid-worker --no-stdin -- sh -c '

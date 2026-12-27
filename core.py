@@ -40,9 +40,12 @@ def phrase_hash(phrase: str) -> str:
 
 # ---------- encrypted packet vault (Box custody) ----------
 # Packet contents are encrypted before they leave the worker Sprite, so Box
-# holds ciphertext, not plaintext. Construction is stdlib only: an
-# HMAC-SHA256 keystream in counter mode with encrypt-then-MAC. The packet
-# key lives only in the worker environment, never in Box or the demo.
+# holds ciphertext, not plaintext. ChaCha20-Poly1305 AEAD from the
+# maintained `cryptography` package, fresh 96-bit random nonce per packet,
+# tier and packet identity as associated data. The packet key lives only
+# in the worker environment, never in Box, the demo, or the gateway.
+# Version 1 blobs (the old stdlib construction) still decrypt so packets
+# sealed before the migration stay readable; new seals are always v2.
 
 def _keystream(key: bytes, nonce: bytes, length: int) -> bytes:
     out = b""
@@ -55,28 +58,42 @@ def _keystream(key: bytes, nonce: bytes, length: int) -> bytes:
 
 
 def encrypt_packet(key: bytes, plaintext: bytes, aad: bytes) -> dict:
-    if len(key) < 32:
-        raise ValueError("packet key must be at least 32 bytes")
-    nonce = secrets.token_bytes(16)
-    stream = _keystream(key, nonce, len(plaintext))
-    ciphertext = bytes(a ^ b for a, b in zip(plaintext, stream))
-    mac = hmac.new(key, b"still-valid-v1" + aad + nonce + ciphertext,
-                   hashlib.sha256).hexdigest()
-    return {"v": 1, "alg": "HMAC-SHA256-CTR+EtM",
+    if len(key) != 32:
+        raise ValueError("packet key must be exactly 32 bytes")
+    from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
+    nonce = secrets.token_bytes(12)
+    ciphertext = ChaCha20Poly1305(key).encrypt(nonce, plaintext, aad)
+    return {"v": 2, "alg": "ChaCha20-Poly1305",
             "nonce": base64.b64encode(nonce).decode(),
-            "ciphertext": base64.b64encode(ciphertext).decode(),
-            "mac": mac}
+            "ciphertext": base64.b64encode(ciphertext).decode()}
 
 
 def decrypt_packet(key: bytes, blob: dict, aad: bytes) -> bytes:
     nonce = base64.b64decode(blob["nonce"])
     ciphertext = base64.b64decode(blob["ciphertext"])
-    expected = hmac.new(key, b"still-valid-v1" + aad + nonce + ciphertext,
-                        hashlib.sha256).hexdigest()
-    if not secrets.compare_digest(expected, blob.get("mac", "")):
+    if blob.get("v") == 2:
+        from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
+        from cryptography.exceptions import InvalidTag
+        try:
+            return ChaCha20Poly1305(key).decrypt(nonce, ciphertext, aad)
+        except InvalidTag:
+            raise ValueError("packet authentication failed: tampered or wrong key")
+    candidates = [aad]
+    if aad.startswith(b"still-valid:tier:"):
+        candidates.append(b"tier:" + aad.split(b":")[2])
+    for candidate in candidates:
+        expected = hmac.new(key, b"still-valid-v1" + candidate + nonce + ciphertext,
+                            hashlib.sha256).hexdigest()
+        if secrets.compare_digest(expected, blob.get("mac", "")):
+            break
+    else:
         raise ValueError("packet authentication failed: tampered or wrong key")
     stream = _keystream(key, nonce, len(ciphertext))
     return bytes(a ^ b for a, b in zip(ciphertext, stream))
+
+
+def packet_aad(tier_index: int) -> bytes:
+    return f"still-valid:tier:{tier_index}:packet:sealed-packet-tier{tier_index}".encode()
 
 
 def canonical(obj) -> bytes:
@@ -680,9 +697,9 @@ def rehearsal_retrieve(policy: dict | None, tier_index: int,
         {"tier_index": tier_index, "tier": tier.name,
          "recipient": tier.recipient, "synthetic": True,
          "items": tier.contents}, sort_keys=True).encode()
-    blob = encrypt_packet(_REHEARSAL_KEY, plaintext, f"tier:{tier_index}".encode())
+    blob = encrypt_packet(_REHEARSAL_KEY, plaintext, packet_aad(tier_index))
     opened = json.loads(decrypt_packet(
-        _REHEARSAL_KEY, blob, f"tier:{tier_index}".encode()))
+        _REHEARSAL_KEY, blob, packet_aad(tier_index)))
     return {**base, "ok": True, "packet": opened,
             "ciphertext_sha256": sha256_hex(
                 base64.b64decode(blob["ciphertext"])),

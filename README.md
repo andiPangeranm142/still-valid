@@ -10,8 +10,8 @@ can cancel.
 Live demo: https://still-valid-demo-camjo.sprites.app
 Source: https://github.com/andiPangeranm142/still-valid
 
-Fly.io Hack-mas 2026. Deterministic, no LLM, no paid services, Python
-standard library only. The interface is a vigil: a dark stage, one glowing
+Fly.io Hack-mas 2026. Deterministic, no LLM, no paid services, Python, plus the maintained
+`cryptography` package for packet encryption. The interface is a vigil: a dark stage, one glowing
 sealed letter, a crimson wax seal that presses in when presence is proven.
 See DESIGN.md.
 
@@ -38,7 +38,7 @@ See DESIGN.md.
 6. **Clock guard.** Time never runs backwards inside the machine: a rolled
    back clock cannot release a tier early or erase silence.
 
-## Two Sprites, one key
+## Three Sprites, one key
 
 - `still-valid-demo`. public demo, synthetic labeled people and packets,
   **restricted from Box** by connector access policy.
@@ -56,20 +56,28 @@ See DESIGN.md.
   code is refused, the right code after release decrypts the synthetic packet
   on the demo Sprite. It is a rehearsal, not Box retrieval; the demo has no
   Box access and says so on screen.
+- `still-valid-recipient`. public recipient gateway. No Box access, no
+  packet key, one page and one request shape. It forwards retrieval to
+  the worker's internal `retrieve` service over a Sprites service grant
+  (source label `role=recipient`, target label `role=worker`, service
+  `retrieve` only). A recipient outside the Fly organization opens
+  https://still-valid-recipient-camjo.sprites.app and enters their code;
+  no Fly login. The worker still decides release and code, downloads the
+  ciphertext from Box, and decrypts. The gateway can ask, it cannot decide.
 - A daily automation wakes the worker, ticks the silence machine, and lets
   it sleep again. State lives in SQLite on the Sprite disk.
 
 ## Run it
 
 ```bash
-python3 -m unittest discover -s tests   # 28 tests, incl. held-out adversarial
+python3 -m unittest discover -s tests   # 31 tests, incl. held-out adversarial
 STILL_VALID_MODE=demo STILL_VALID_DB=/tmp/sv.db PORT=8080 python3 app.py
-./deploy.sh                              # both Sprites + automation + URLs
+./deploy.sh                              # three Sprites + grant + automation + URLs
 ```
 
 ## Proof
 
-- 28/28 tests pass locally and on both Sprites, including 300 randomized
+- 28/31 tests pass locally and on both Sprites, including 300 randomized
   held-out scenarios with **0 false releases**, tamper detection, replay
   refusal, and clock-rollback handling.
 - The simulation in the UI runs the real state machine on a synthetic clock
@@ -81,8 +89,8 @@ All timestamps are UTC and say so, in the API, audit, manifest, and UI.
 
 ## Security
 
-Packets are encrypted on the worker before upload; Box holds ciphertext
-and proof, never plaintext. Recipient codes are per tier, hashed on the
+Packets are encrypted on the worker before upload with ChaCha20-Poly1305
+AEAD; Box holds ciphertext and proof, never plaintext. Recipient codes are per tier, hashed on the
 worker, and lock out after repeated failures. The audit checkpoint is
 sealed into Box so a rewritten local history will not match it.
 

@@ -1,0 +1,32 @@
+Still Valid external recipient gateway evidence
+generated_at_utc: 2026-12-27T18:16:33Z
+gateway: https://still-valid-recipient-camjo.sprites.app
+demo: https://still-valid-demo-camjo.sprites.app
+worker_url_without_auth: 302 (authenticated, not public)
+gateway_box_access: false (discover: Box restricted, name prefix still-valid-worker)
+gateway_packet_key: false
+service_grant: still-valid-recipient-retrieve, source labels_all [role=recipient],
+  target labels_all [role=worker], service retrieve only
+worker_retrieve_service: internal http://retrieve--still-valid-worker--default.sprite.internal
+proof_instance: synthetic, on the worker, 5 days silence; tier 0 released,
+  tier 1 and tier 2 sealed. Packets and people are synthetic and labeled.
+
+AEAD reseal from the worker, read back from Box and decrypt verified:
+  tier0 sealed-packet-tier0-34d09ef49231.json id 2682719252660 v2 ChaCha20-Poly1305
+  tier1 sealed-packet-tier1-50f5d2f2a4f4.json id 2682722791018 v2 ChaCha20-Poly1305
+  tier2 sealed-packet-tier2-27d257d6f489.json id 2682723410022 v2 ChaCha20-Poly1305
+  manifest sealed-manifest-4be22ab1038b.json id 2682722934016 readback verified
+  manifest_root 2e7e9463fd06b5790855f2bcc588f40a2a5c92cdbe114466929c00f9c2bf3439
+
+External cases, no Fly login, through the public gateway:
+  recipient page: 200
+  premature tier1 with its correct code: 403 tier has not released
+  wrong code on tier0: 403 recipient code does not match
+  tier0 code on tier1: 403 tier has not released
+  correct tier0 code after release: 200, packet item "Please check on me",
+    file sealed-packet-tier0-34d09ef49231.json,
+    retrieved_from Box ciphertext, decrypted on the private worker
+
+Note: tier isolation by code is also covered by unit tests. In the live
+case above tier1 had not released, so the release gate refused first,
+before any code check. Authorization runs before Box is touched.
