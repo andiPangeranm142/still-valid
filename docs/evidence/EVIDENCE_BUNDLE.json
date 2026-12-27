@@ -1,0 +1,89 @@
+{
+  "product": "Still Valid",
+  "synthetic": true,
+  "note": "Downloadable evidence bundle for judges. Every hash here can be checked against the Box shared link, the live evidence API, and docs/evidence/verify_evidence.py in a public clone. People and packets are synthetic and labeled; outside evidence is operator proof, not adopter proof.",
+  "manifest": {
+    "file_name": "sealed-manifest-4be22ab1038b.json",
+    "box_file_id": "2682722934016",
+    "sha256": "4be22ab1038bf3932b237cdcaab5928653984288189f1b9e655a581315f2bd9a",
+    "size_bytes": 3592,
+    "root": "2e7e9463fd06b5790855f2bcc588f40a2a5c92cdbe114466929c00f9c2bf3439",
+    "anchored_at_iso": "2026-12-27T18:52:57Z",
+    "anchor_commit": "cee6a72299e2d0a5cf39c71659a3b0456b9d3281"
+  },
+  "ciphertext_objects": [
+    {
+      "tier_index": 0,
+      "file_name": "sealed-packet-tier0-34d09ef49231.json",
+      "box_file_id": "2682719252660",
+      "sha256": "34d09ef49231b1eb16007292d10ee0acbbba2f3707985e0fbc0f0f2bec408374",
+      "size_bytes": 715,
+      "released_at_anchor": true,
+      "seal": "v2 ChaCha20-Poly1305"
+    },
+    {
+      "tier_index": 1,
+      "file_name": "sealed-packet-tier1-50f5d2f2a4f4.json",
+      "box_file_id": "2682722791018",
+      "sha256": "50f5d2f2a4f4e34ed2376dc405e4aa056ac761a88b7ee22d9fd71415a1d94f24",
+      "size_bytes": 878,
+      "released_at_anchor": false,
+      "seal": "v2 ChaCha20-Poly1305"
+    },
+    {
+      "tier_index": 2,
+      "file_name": "sealed-packet-tier2-27d257d6f489.json",
+      "box_file_id": "2682723410022",
+      "sha256": "27d257d6f4896df73731e86c3bf9b83acbecb6cfd11458764b39f0e10c30ad83",
+      "size_bytes": 856,
+      "released_at_anchor": false,
+      "seal": "v2 ChaCha20-Poly1305"
+    }
+  ],
+  "box": {
+    "folder_id": "451413191051",
+    "sealed_folder_id": "451413140439",
+    "shared_link_view_only": "https://app.box.com/s/a5ux7b5is8s8ibm0plva16tdat3b4ygt",
+    "metadata_export": "docs/evidence/box-objects.json",
+    "contents_scan": "21 files in Claim Packets, all sealed-manifest-*.json or sealed-packet-tier*-*.json; packet files hold ciphertext only (ChaCha20-Poly1305 v2 current, HMAC-SHA256-CTR+EtM v1 older seals), manifests hold titles and hashes; scanned 2026-12-27, no plaintext body, no secret, no recipient code, no phrase, no personal data; Inbox empty"
+  },
+  "outside_authorization_cases": [
+    {
+      "case": "recipient page without Fly login",
+      "result": "200"
+    },
+    {
+      "case": "premature tier1 with its correct code",
+      "result": "403 tier has not released"
+    },
+    {
+      "case": "wrong code on released tier0",
+      "result": "403 recipient code does not match"
+    },
+    {
+      "case": "tier0 code presented for tier1",
+      "result": "403 tier has not released"
+    },
+    {
+      "case": "correct tier0 code after release",
+      "result": "200 packet retrieved from Box ciphertext, decrypted on private worker, file hash and manifest root match evidence"
+    }
+  ],
+  "outside_operator": {
+    "name": "maskur ramadhan",
+    "role": "outside operator, not adopter",
+    "also_verified": [
+      "Box shared link opened without Box login",
+      "tier0 ciphertext downloaded from Box, SHA-256 matched evidence",
+      "browser hash verification MATCH for manifest and all tiers",
+      "anchor read from public repo and matched live"
+    ]
+  },
+  "audit_rejection": {
+    "meaning": "Refusals record box_touched false because release and code checks run before any Box call. Audit log is worker-written: evidence of order, not independent proof.",
+    "live_surface": "https://still-valid-recipient-camjo.sprites.app/api/evidence retrieval_audit"
+  },
+  "release_attestation": "docs/evidence/RELEASE_ATTESTATION.json",
+  "verify_script": "docs/evidence/verify_evidence.py",
+  "live_evidence": "https://still-valid-recipient-camjo.sprites.app/evidence"
+}

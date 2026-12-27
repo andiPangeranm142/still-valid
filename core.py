@@ -78,6 +78,8 @@ def decrypt_packet(key: bytes, blob: dict, aad: bytes) -> bytes:
             return ChaCha20Poly1305(key).decrypt(nonce, ciphertext, aad)
         except InvalidTag:
             raise ValueError("packet authentication failed: tampered or wrong key")
+    if blob.get("v") != 1:
+        raise ValueError("unknown packet seal version; refused")
     candidates = [aad]
     if aad.startswith(b"still-valid:tier:"):
         candidates.append(b"tier:" + aad.split(b":")[2])

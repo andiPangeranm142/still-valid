@@ -9,7 +9,7 @@ ORG="andi-pangeran-maulana"
 TAR="$(mktemp /tmp/still-valid-XXXXXX.tar.gz)"
 printf '{"commit": "%s"}\n' "$(git rev-parse HEAD)" > release.json
 tar --exclude='__pycache__' --exclude='*.db' --exclude='docs/qa' -czf "$TAR" \
-  release.json app.py core.py box_client.py evidence.py tick.py gateway.py retrieve_service.py requirements.txt static tests README.md ARCHITECTURE.md DESIGN.md docs/THREAT_MODEL.md docs/evidence
+  release.json app.py core.py box_client.py evidence.py attestation.py tick.py gateway.py retrieve_service.py requirements.txt requirements.lock static tests README.md ARCHITECTURE.md DESIGN.md docs/THREAT_MODEL.md docs/evidence
 echo "bundle: $(du -h "$TAR" | cut -f1)"
 
 deploy() {

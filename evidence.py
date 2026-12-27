@@ -77,7 +77,7 @@ def _release():
         "commit": commit or None,
         "commit_url": (REPO + "/commit/" + commit) if commit else None,
         "encryption": "ChaCha20-Poly1305",
-        "tests": 35,
+        "tests": 42,
         "sprites": ["still-valid-demo", "still-valid-recipient",
                     "still-valid-worker"],
         "note": "commit of the deployed build, written by deploy.sh "
@@ -125,6 +125,14 @@ DEPLOYMENT = {
                     "on the operator. The hashes, anchor, and refusals "
                     "below narrow that trust; they do not remove it.",
 }
+
+
+def _attestation():
+    try:
+        from attestation import attestation
+        return attestation()
+    except Exception as exc:  # never break the evidence surface
+        return {"recorded": False, "error": type(exc).__name__}
 
 
 def collect_evidence(entries, download, verify_manifest, tier_released,
@@ -376,6 +384,7 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
         "anchor": anchor_block,
         "deployment": DEPLOYMENT,
         "release": _release(),
+        "attestation": _attestation(),
         "retrieval_audit": {
             "audit_chain_valid": audit_valid,
             "recent_events": refusals[-10:],

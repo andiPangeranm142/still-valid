@@ -1,0 +1,6 @@
+# Pinned runtime dependencies for the deployed Sprites.
+# requirements.txt stays the loose floor; this lock is what the
+# release attestation hashes and what a judge installs to reproduce.
+cryptography==51.0.1
+cffi==2.1.1
+pycparser==3.12

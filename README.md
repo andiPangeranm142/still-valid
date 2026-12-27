@@ -92,14 +92,31 @@ See DESIGN.md.
 ## Run it
 
 ```bash
-python3 -m unittest discover -s tests   # 35 tests, incl. held-out adversarial
+python3 -m unittest discover -s tests   # 42 tests, incl. held-out adversarial
 STILL_VALID_MODE=demo STILL_VALID_DB=/tmp/sv.db PORT=8080 python3 app.py
 ./deploy.sh                              # three Sprites + grant + automation + URLs
 ```
 
+## Verify the release yourself
+
+One record binds source, dependencies, artifact, deployments, and
+tests: `docs/evidence/RELEASE_ATTESTATION.json` (full source commit,
+`requirements.lock` hash, build artifact SHA-256 over the exact
+bundled source, three Sprite deployments, release id, test result
+bound to the commit). The downloadable bundle
+`docs/evidence/EVIDENCE_BUNDLE.json` carries the manifest, anchor
+root, ciphertext hashes, Box object ids, the five outside
+authorization cases, and the audit rejection record.
+
+```bash
+pip install -r requirements.lock
+python3 docs/evidence/verify_evidence.py          # offline checks
+python3 docs/evidence/verify_evidence.py --live   # plus live API
+```
+
 ## Proof
 
-- 35 tests pass, including 300 randomized
+- 42 tests pass, including 300 randomized
   held-out scenarios with **0 false releases**, tamper detection, replay
   refusal, and clock-rollback handling.
 - The simulation in the UI runs the real state machine on a synthetic clock

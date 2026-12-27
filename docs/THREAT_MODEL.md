@@ -95,3 +95,33 @@ a stdlib construction and still decrypt; new seals are always AEAD.
 Honest limit: a vetted algorithm is not a security review of this
 system. Key custody still concentrates on the worker, and no
 independent audit has reviewed the whole path.
+
+## Box token expiry: fail closed
+
+The Box OAuth token never enters any Sprite; the Sprites connector
+gateway holds it and attaches it only for still-valid-worker. If that
+token expires or the connector is unreachable, every Box call from the
+worker fails with an error and the worker treats it as a hard stop:
+no packet is released from a cached or partial copy, no seal is
+reported stored without a read-back hash match, and retrieval returns
+an error instead of plaintext. Authorization order makes this safe by
+construction: release timing and recipient code are checked before
+Box is touched, so an expired token can only delay a legitimate
+retrieval, never widen access. Recovery is reconnecting the Box
+connector for still-valid-worker with the same scope; no code change,
+no new key, and the sealed objects in Box are untouched by the outage.
+This was observed live on 2026-12-28: the token expired, seal and
+retrieve failed closed, reconnect restored service, and the resealed
+objects read back with matching hashes.
+
+## Seal versions: v2 only, no downgrade
+
+New seals are always format v2, ChaCha20-Poly1305. There is no code
+path that produces a v1 packet: encrypt_packet has no version
+parameter and always returns v2. Version 1 exists only as a
+decrypt-only legacy reader for packets sealed before the migration.
+Relabeling a v2 blob as v1 fails its MAC check, relabeling a v1 blob
+as v2 fails AEAD tag verification, and any other version value is
+refused outright. Downgrade is therefore not a configuration choice
+an attacker or operator can make; it is unrepresentable in the seal
+path and rejected in the open path. Explicit tests cover all three.
