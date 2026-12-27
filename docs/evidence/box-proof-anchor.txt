@@ -1,0 +1,17 @@
+Still Valid (Fly.io Hack-mas 2026) Box proof hardening, 2026-12-27 UTC.
+Anchor: docs/evidence/ANCHOR.json committed cee6a72, root
+2e7e9463fd06b5790855f2bcc588f40a2a5c92cdbe114466929c00f9c2bf3439,
+manifest Box file 2682722934016, packets 2682719252660 /
+2682722791018 / 2682723410022. Live evidence anchor matches: root,
+manifest sha256, packets all True.
+Grant shape checked live: worker retrieve service grants
+[still-valid-recipient-retrieve, source role=recipient], gateway env
+names only PORT and STILL_VALID_WORKER_INTERNAL_URL.
+Refusals live: premature tier1 403, wrong code tier0 403, audit
+events retrieval_refused_unreleased and recipient_code_refused with
+box_touched false, audit chain valid.
+Tests 35/35 local and on all three Sprites. Gateway /, /evidence,
+/api/evidence 200 without login; demo 200; worker unauthenticated 302.
+Remaining limit: public surface cannot independently prove objects
+sit in Box, running worker equals published code, or refusal order;
+audit is worker-written. Stated on evidence page and threat model.
