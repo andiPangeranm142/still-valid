@@ -102,8 +102,9 @@ halo, three dark packet layers behind the letter (Day 3, 7, 30), and the
 waiting drawn as a rail of light from teal through amber to crimson.
 Background is layered: warm radial glow, crimson counter-glow, giant
 outlined SV, a traveling heartbeat trace, calendar ruler, vertical
-"quiet", drifting dust, grain, vignette. Full-screen dark menu with
-giant serif entries; dock active state is crimson with glow. On mobile
+"quiet", drifting dust, grain, vignette. The bottom dock is the only page navigation, five numbered pages,
+active state crimson with glow. No hamburger menu, no top nav row
+(Andi, 28 Dec 2026: one navigation is enough). On mobile
 the glowing letter sits inside the first screen, under the headline.
 Skills applied for real: product_interface_design (one focal point, two
 typefaces, one accent system), frontend_design_direction (memorable

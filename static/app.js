@@ -174,9 +174,8 @@ const revealIO = new IntersectionObserver((entries) => {
 }, {threshold: 0.12});
 document.querySelectorAll(".reveal").forEach((el) => revealIO.observe(el));
 
-/* Menu and views. Home stays short; the rest live behind the menu. */
+/* Views. Home stays short; the rest live behind the dock. */
 const VIEWS = ["home", "ladder", "rehearse", "proof", "audit"];
-const menuBtn = $("menuBtn"), menuSheet = $("menuSheet"), menuBackdrop = $("menuBackdrop");
 function showView(name) {
   if (!VIEWS.includes(name)) name = "home";
   document.querySelectorAll("section[data-view]").forEach((s) => {
@@ -192,20 +191,6 @@ function showView(name) {
   });
   window.scrollTo({top: 0, behavior: "instant"});
 }
-function setMenu(open) {
-  if (open) { menuSheet.hidden = false; menuBackdrop.hidden = false;
-    requestAnimationFrame(() => { menuSheet.classList.add("show"); menuBackdrop.classList.add("show"); }); }
-  else { menuSheet.classList.remove("show"); menuBackdrop.classList.remove("show");
-    setTimeout(() => { menuSheet.hidden = true; menuBackdrop.hidden = true; }, 560); }
-  menuBtn.classList.toggle("open", open);
-  menuBtn.setAttribute("aria-expanded", String(open));
-  menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-  document.body.classList.toggle("menu-open", open);
-}
-menuBtn.addEventListener("click", () => setMenu(menuSheet.hidden));
-menuBackdrop.addEventListener("click", () => setMenu(false));
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menuSheet.hidden) setMenu(false); });
-menuSheet.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
 function route() {
   const h = location.hash.replace("#", "");
   if (h === "presence" || h === "top" || h === "") { showView("home");
