@@ -29,7 +29,7 @@
   via `sprite-env connectors find box`; uploads use `upload/files/content`
   with `attributes` before `file`; every seal is read back and hash-checked.
 - `tick.py`: daily automation entry point on the worker.
-- `static/`: porcelain letter UI: presence, silence ladder, future
+- `static/`: vigil UI: presence, silence ladder, future
   rehearsal (day 1/3/7/30 and day 3.5 return), proof panel, audit chain.
   Rehearsal scenarios are cached server-side and preloaded client-side,
   so repeat clicks render instantly and a cold Sprite never leaves a
@@ -61,3 +61,5 @@
   account, so the account is dedicated to this project and application code
   only touches the `Still Valid` folders. Folder scope is an application
   boundary, not a credential boundary.
+- Full attacker table and limits: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+  The worker is the trust boundary, not an end-to-end guarantee.

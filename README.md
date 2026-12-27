@@ -74,50 +74,16 @@ STILL_VALID_MODE=demo STILL_VALID_DB=/tmp/sv.db PORT=8080 python3 app.py
 - In this build every person and packet is synthetic and labeled. No real
   trusted person is contacted.
 
-All timestamps are UTC and say so: API, audit, manifest, and simulation
-payloads carry ISO 8601 `*_iso` fields ending in `Z` plus `"timezone": "UTC"`,
-and the UI renders every date with an explicit `UTC` suffix. The rehearsal
-"Owner returns on day 3.5" opens on the day 3.5 snapshot, which shows the
-armed tier, the cooling-off time remaining, the cancelling check-in proof,
-and that the packet never opened.
+All timestamps are UTC and say so, in the API, audit, manifest, and UI.
 
-## Encryption and key custody
+## Security
 
-Packet contents are encrypted on the private worker before upload, with
-Python standard library only. Construction: an HMAC-SHA256 keystream in
-counter mode (a fresh 128-bit random nonce per packet) with
-encrypt-then-MAC. The MAC covers a domain label, the tier as associated
-data, the nonce, and the ciphertext, so a packet cannot be replayed as a
-different tier and any tampering fails authentication before decryption.
-The 256-bit packet key lives only in the worker environment
-(`STILL_VALID_PACKET_KEY_HEX`). It is never in Box, never on the public
-demo, and never in this repository. Box holds ciphertext and proof only.
-Honest limit: this is a hand-rolled stdlib construction, chosen because
-the build allows no third-party packages. It is authenticated and tested,
-but it is not a substitute for a vetted AEAD library in production.
+Packets are encrypted on the worker before upload; Box holds ciphertext
+and proof, never plaintext. Recipient codes are per tier, hashed on the
+worker, and lock out after repeated failures. The audit checkpoint is
+sealed into Box so a rewritten local history will not match it.
 
-## Recipient codes
-
-Each tier has its own recipient code with at least 128 bits of entropy,
-generated with `secrets.token_hex(16)` and shown to the recipient once.
-Only the SHA-256 hash is configured on the worker, one environment
-variable per tier (`STILL_VALID_RECIPIENT_SHA256_TIER0` and so on), with
-an optional per-tier expiry (`STILL_VALID_RECIPIENT_EXPIRES_TIER0`, epoch
-seconds UTC). Tier isolation is enforced by construction and by test: the
-tier 0 code cannot open tier 1 or 2. Five failed attempts inside one hour
-lock retrieval for that tier for one hour, even for the correct code; a
-correct code resets the count. The code authorizes retrieval only. It is
-not the decryption key: decryption happens on the worker with the packet
-key, after the tier has released and the code has verified.
-
-## Audit integrity and the trusted checkpoint
-
-The manifest root and the audit head form a checkpoint. Sealing stores
-that checkpoint in Box, outside the worker database. A compromised worker
-could rewrite its local SQLite history and recompute a self-consistent
-chain, but it cannot make that rewritten history match the checkpoint
-already anchored in Box. Restarting the worker does not weaken this:
-verification after restart, and detection of a rewritten audit row after
-restart, are covered by tests. Honest limit: events after the last seal
-are only as trustworthy as the worker until the next checkpoint is sealed
-into Box.
+The full model, including what is not protected, is in
+[docs/THREAT_MODEL.md](docs/THREAT_MODEL.md). The short version: the
+private worker is the trust boundary. Compromise it and the packets are
+compromised. We say so plainly rather than claim otherwise.
