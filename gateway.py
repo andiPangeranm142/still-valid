@@ -108,6 +108,7 @@ async function load() {
   const m = evidence.manifest;
   const a = evidence.anchor || {};
   const r = evidence.release || {};
+  const at = evidence.attestation || {};
   let html = '<div class="card"><h2>Release</h2>'
     + '<p class="mono">Release ' + esc(r.release_id || 'unrecorded')
     + '<br>Commit ' + (r.commit_url
@@ -115,7 +116,18 @@ async function load() {
         : 'unrecorded')
     + '<br>Encryption ' + esc(r.encryption || '')
     + ' · Tests ' + esc(r.tests)
-    + '<br>Sprites ' + esc((r.sprites || []).join(', ')) + '</p></div>'
+    + '<br>Sprites ' + esc((r.sprites || []).join(', ')) + '</p>'
+    + (at.build_artifact ? '<p class="mono">Attestation ' + esc(at.release_id)
+      + '<br>Source commit ' + esc(at.source_commit)
+      + '<br>Build artifact SHA-256 ' + esc(at.build_artifact.sha256)
+      + '<br>Lockfile SHA-256 ' + esc(at.dependency_lockfile_sha256)
+      + '<br>Live artifact matches record: <strong>'
+      + at.live_artifact_matches_record + '</strong>'
+      + '<br>Deployments ' + esc((at.deployments || []).map(d => d.sprite).join(', '))
+      + '</p><p>Reproduce from a public clone: '
+      + '<span class="mono">pip install -r requirements.lock &amp;&amp; '
+      + 'python3 docs/evidence/verify_evidence.py --live</span></p>' : '')
+    + '</div>'
     + '<div class="card"><h2>Summary</h2>'
     + '<p class="mono">Manifest root ' + esc(m.root_hash)
     + '<br>Sealed ' + esc(m.sealed_at_iso) + ' UTC (' + esc(m.sealed_at_source) + ')'
