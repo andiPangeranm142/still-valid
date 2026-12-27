@@ -1,9 +1,9 @@
 {
-  "source_commit": "6c57a6c123dde2c9514e9a137c5473e2f4c9e85c",
+  "source_commit": "6f28b36793a4a3771bd98909069fdf098bff41db",
   "tests_run": 42,
   "result": "OK",
   "held_out_scenarios": 300,
   "false_releases": 0,
   "command": "python3 -m unittest discover -s tests",
-  "recorded_at_utc": "2026-12-27T20:13:33Z"
+  "recorded_at_utc": "2026-12-27T20:36:16Z"
 }

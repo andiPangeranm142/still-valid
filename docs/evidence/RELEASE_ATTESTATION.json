@@ -1,9 +1,9 @@
 {
   "product": "Still Valid",
   "synthetic_proof_instance": true,
-  "release_id": "sv-6c57a6c",
-  "source_commit": "6c57a6c123dde2c9514e9a137c5473e2f4c9e85c",
-  "source_commit_url": "https://github.com/andiPangeranm142/still-valid/commit/6c57a6c123dde2c9514e9a137c5473e2f4c9e85c",
+  "release_id": "sv-6f28b36",
+  "source_commit": "6f28b36793a4a3771bd98909069fdf098bff41db",
+  "source_commit_url": "https://github.com/andiPangeranm142/still-valid/commit/6f28b36793a4a3771bd98909069fdf098bff41db",
   "repository": "https://github.com/andiPangeranm142/still-valid",
   "dependency_lockfile": "requirements.lock",
   "dependency_lockfile_sha256": "4a845048afdc352722c4e7516a7d2fcc4fcd5e665d5ce2226a9061ea0c6f8dca",
@@ -24,7 +24,7 @@
       "static/style.css",
       "tick.py"
     ],
-    "sha256": "e34723c938f04b037b6b17b2bcea09b5b20f63579c302e1e3e08f8a4b045451f"
+    "sha256": "8c01afea85309c644a59af302067b59b85f05922fa5ef74c1f51e5833325d1b9"
   },
   "deployments": [
     {
@@ -51,20 +51,23 @@
   ],
   "encryption": "ChaCha20-Poly1305 (seal format v2; v1 is decrypt-only legacy, never produced); AEAD associated data binds tier and a fresh per-instance packet identity",
   "tests": {
-    "source_commit": "6c57a6c123dde2c9514e9a137c5473e2f4c9e85c",
+    "source_commit": "6f28b36793a4a3771bd98909069fdf098bff41db",
     "tests_run": 42,
     "result": "OK",
     "held_out_scenarios": 300,
     "false_releases": 0,
     "command": "python3 -m unittest discover -s tests",
-    "recorded_at_utc": "2026-12-27T20:13:33Z"
+    "recorded_at_utc": "2026-12-27T20:36:16Z"
   },
   "verify": [
     "git clone https://github.com/andiPangeranm142/still-valid",
-    "git checkout <source_commit>",
+    "cd still-valid",
+    "Stay on master. Do not check out source_commit 6f28b36793a4a3771bd98909069fdf098bff41db to verify this record: the record itself is committed in an evidence-only commit after that source commit, so the source tree still carries the previous record. The artifact files attested here are identical in both.",
     "pip install -r requirements.lock",
     "python3 docs/evidence/verify_evidence.py",
+    "python3 docs/evidence/verify_evidence.py --live",
     "python3 -m unittest discover -s tests",
+    "Optional, inspect the attested source without leaving master: git show 6f28b36793a4a3771bd98909069fdf098bff41db:gateway.py",
     "Compare build_artifact.sha256 and dependency_lockfile_sha256 with the live record at https://still-valid-recipient-camjo.sprites.app/api/evidence (attestation block)."
   ],
   "honest_limit": "This record binds the published source, lockfile, artifact hash, deployments, and test result to one release. That the running worker is exactly this code still rests on the operator; the hashes make any drift detectable against the public clone."
