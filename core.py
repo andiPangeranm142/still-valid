@@ -230,6 +230,10 @@ class StillValid:
         self.db.commit()
         return h
 
+    def record_event(self, kind: str, detail: dict) -> str:
+        """Append one hash-chained audit event at the current time."""
+        return self._audit(time.time(), kind, detail)
+
     def audit_log(self) -> list[dict]:
         rows = self.db.execute("SELECT * FROM audit ORDER BY seq").fetchall()
         return [{"seq": r["seq"], "at": r["at"], "at_iso": iso_utc(r["at"]),
@@ -532,7 +536,7 @@ class StillValid:
         self.db.commit()
         self._audit(now, "recipient_code_refused",
                     {"tier_index": tier_index, "failures": failures,
-                     "locked": bool(new_lock)})
+                     "locked": bool(new_lock), "box_touched": False})
         return {"ok": False, "error": "recipient code does not match",
                 "failures": failures,
                 "attempts_remaining": max(

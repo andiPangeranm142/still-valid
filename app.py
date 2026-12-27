@@ -155,6 +155,10 @@ def box_retrieve(tier_index: int, recipient_code: str) -> dict:
     if not expected:
         return {"ok": False, "error": "recipient code is not configured for this tier"}
     if not SV.tier_released(tier_index):
+        # Refused before any Box call; the audit event says so, and the
+        # evidence surface publishes these refusals.
+        SV.record_event("retrieval_refused_unreleased",
+                        {"tier_index": tier_index, "box_touched": False})
         return {"ok": False, "error": "tier has not released; packet stays sealed"}
     expires_raw = os.environ.get(f"STILL_VALID_RECIPIENT_EXPIRES_TIER{tier_index}") or ""
     try:
@@ -184,6 +188,10 @@ def box_retrieve(tier_index: int, recipient_code: str) -> dict:
         opened = json.loads(decrypt_packet(key, blob, packet_aad(tier_index)))
     except ValueError as e:
         return {"ok": False, "error": str(e)}
+    SV.record_event("packet_retrieved",
+                    {"tier_index": tier_index, "box_touched": True,
+                     "box_file_id": entry["id"],
+                     "file_sha256": hashlib.sha256(raw).hexdigest()})
     return {"ok": True, "tier_index": tier_index, "file_name": entry["name"],
             "file_id": entry["id"], "packet": opened,
             "file_sha256": hashlib.sha256(raw).hexdigest(),
@@ -203,8 +211,14 @@ def _evidence():
     box, packets, inbox, still, disc = got
     from evidence import collect_evidence
     entries = box.list_folder(packets["id"]).get("entries", [])
+    anchor = None
+    anchor_path = Path(__file__).parent / "docs" / "evidence" / "ANCHOR.json"
+    if anchor_path.exists():
+        anchor = json.loads(anchor_path.read_text())
     return collect_evidence(entries, box.download, SV.verify_manifest,
-                            SV.tier_released, iso_utc(time.time()))
+                            SV.tier_released, iso_utc(time.time()),
+                            audit_entries=SV.audit_log(),
+                            audit_valid=SV.verify_audit(), anchor=anchor)
 
 
 def box_evidence() -> dict:

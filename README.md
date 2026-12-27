@@ -72,7 +72,13 @@ See DESIGN.md.
   there, and the page hashes them in your browser against the manifest.
   Retrieval returns the Box file hash and item hashes, so an opened
   packet can be matched to the manifest by anyone. No plaintext, key,
-  or recipient code appears on the evidence surface.
+  or recipient code appears on the evidence surface. The page also
+  shows each Box file ID, the deployment shape and service grant, and
+  recent retrieval refusals from the worker audit log, which record
+  that Box was not touched. The manifest root and Box object hashes
+  are anchored in `docs/evidence/ANCHOR.json` in this repo, so they
+  can be checked against a timestamped public commit, not only
+  against the live page.
 - A daily automation wakes the worker, ticks the silence machine, and lets
   it sleep again. State lives in SQLite on the Sprite disk.
 

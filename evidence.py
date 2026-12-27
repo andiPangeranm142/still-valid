@@ -28,8 +28,54 @@ def _latest(entries, prefix):
         e.get("modified_at") or e.get("created_at") or "", e["name"]))[-1]
 
 
+REPO = "https://github.com/andiPangeranm142/still-valid"
+
+# Deployment facts an outside checker can inspect in the public repo.
+# deploy.sh creates exactly this shape; the live service list was
+# checked against it. No secret or token is ever included.
+DEPLOYMENT = {
+    "sprites": [
+        {"name": "still-valid-demo", "exposure": "public",
+         "box_connector": False, "packet_key": False,
+         "role": "synthetic demo and rehearsal"},
+        {"name": "still-valid-recipient", "exposure": "public",
+         "box_connector": False, "packet_key": False,
+         "role": "recipient gateway; forwards retrieval and this "
+                 "evidence surface only",
+         "env_names_only": ["PORT", "STILL_VALID_WORKER_INTERNAL_URL"]},
+        {"name": "still-valid-worker", "exposure": "authenticated",
+         "box_connector": True, "packet_key": True,
+         "role": "private worker; only Sprite on the Box connector "
+                 "policy (name prefix still-valid-worker), only "
+                 "release authority"},
+    ],
+    "service_grant": {
+        "id": "still-valid-recipient-retrieve",
+        "source_labels_all": ["role=recipient"],
+        "target_labels_all": ["role=worker"],
+        "service_name": "retrieve",
+        "meaning": "the gateway may call the worker internal retrieve "
+                   "service and nothing else on the worker",
+    },
+    "inspect_in_repo": {
+        "deploy_script": REPO + "/blob/main/deploy.sh",
+        "gateway_code": REPO + "/blob/main/gateway.py",
+        "retrieve_service_code": REPO + "/blob/main/retrieve_service.py",
+        "retrieval_order_code": REPO + "/blob/main/app.py",
+    },
+    "honest_limit": "Configuration in the repo and the live service "
+                    "shape are inspectable. That the running worker "
+                    "binary is exactly this code, and that Box holds "
+                    "the objects rather than the worker serving copies, "
+                    "still rests on the operator. The hashes, anchor, "
+                    "and refusals below narrow that trust; they do not "
+                    "remove it.",
+}
+
+
 def collect_evidence(entries, download, verify_manifest, tier_released,
-                     generated_at_iso):
+                     generated_at_iso, audit_entries=None,
+                     audit_valid=None, anchor=None):
     """Build the evidence summary plus the raw Box files behind it.
 
     entries: Box folder listing of the sealed-packets folder.
@@ -99,6 +145,46 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
                 "size_bytes": e.get("size")}
                for e in entries
                if e.get("name", "").startswith("sealed-")]
+    # Sealed time: from the manifest when present, else the Box object
+    # timestamps, labeled so nobody mistakes the source.
+    sealed_at = manifest.get("sealed_at_iso")
+    sealed_source = "manifest" if sealed_at else None
+    if not sealed_at:
+        sealed_at = (manifest_entry.get("created_at")
+                     or manifest_entry.get("modified_at"))
+        sealed_source = "Box object timestamp" if sealed_at else None
+    refusals = []
+    for e in (audit_entries or []):
+        if e.get("kind") in ("recipient_code_refused",
+                             "retrieval_refused_unreleased",
+                             "packet_retrieved"):
+            refusals.append({
+                "at_iso": e.get("at_iso"), "kind": e.get("kind"),
+                "tier_index": (e.get("detail") or {}).get("tier_index"),
+                "box_touched": (e.get("detail") or {}).get("box_touched"),
+                "hash": e.get("hash")})
+    anchor_block = None
+    if anchor:
+        anchor_block = {
+            "anchored_at_iso": anchor.get("anchored_at_iso"),
+            "manifest_root": anchor.get("manifest_root"),
+            "root_matches_live": anchor.get("manifest_root")
+            == manifest.get("root_hash"),
+            "manifest_sha256_matches_live":
+                (anchor.get("manifest") or {}).get("sha256")
+                == _sha256(manifest_raw),
+            "packets_match_live": all(
+                any(t["packet_file"] and
+                    t["packet_file"]["sha256"] == p.get("sha256") and
+                    t["packet_file"]["file_id"] == p.get("box_file_id")
+                    for t in tiers)
+                for p in anchor.get("packets", [])),
+            "anchor_file": REPO + "/blob/main/docs/evidence/ANCHOR.json",
+            "anchor_history": anchor.get("anchor_history"),
+            "meaning": "root and Box object hashes committed to the "
+                       "public repo at anchored_at_iso; compare with "
+                       "the live values here",
+        }
     summary = {
         "ok": True,
         "synthetic": True,
@@ -112,7 +198,10 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
             "size_bytes": len(manifest_raw),
             "sha256": _sha256(manifest_raw),
             "root_hash": manifest.get("root_hash"),
-            "sealed_at_iso": manifest.get("sealed_at_iso"),
+            "sealed_at_iso": sealed_at,
+            "sealed_at_source": sealed_source,
+            "box_created_at": manifest_entry.get("created_at"),
+            "box_modified_at": manifest_entry.get("modified_at"),
             "hash_chain_valid": bool(verify_manifest(manifest)),
             "checkpoint": manifest_doc.get("checkpoint"),
             "audit_valid_at_seal": manifest_doc.get("audit_valid"),
@@ -120,6 +209,18 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
         },
         "tiers": tiers,
         "box_objects": sorted(objects, key=lambda o: o["name"]),
+        "anchor": anchor_block,
+        "deployment": DEPLOYMENT,
+        "retrieval_audit": {
+            "audit_chain_valid": audit_valid,
+            "recent_events": refusals[-10:],
+            "meaning": "worker audit events for retrieval. Refusals "
+                       "record box_touched false because release and "
+                       "code checks run before any Box call in "
+                       "app.py box_retrieve. The audit log is written "
+                       "by the worker, so this is evidence of order, "
+                       "not independent proof of it.",
+        },
         "verify_yourself": [
             "Download the manifest file and each packet file below; "
             "they are the exact bytes stored in Box.",

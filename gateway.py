@@ -49,12 +49,19 @@ no login. The code was given to you separately; this page never sees Box.</p>
 <select id="tier"><option value="0">First call</option>
 <option value="1">Sealed packet</option><option value="2">Full packet</option></select>
 <label for="code">Recipient code</label>
-<input id="code" autocomplete="off" spellcheck="false">
+<input id="code" type="password" autocomplete="off" spellcheck="false">
+<button id="toggle" type="button" style="background:#10131c;border:1px solid #3a3f52">Show code</button>
 <button id="open">Open packet</button>
 <pre id="out" aria-live="polite"></pre>
 <p><a href="/evidence">Check the proof yourself</a>: the manifest hash
 chain and the Box ciphertext objects, open to anyone, no code needed.</p>
 <script>
+document.getElementById('toggle').onclick = () => {
+  const c = document.getElementById('code');
+  const show = c.type === 'password';
+  c.type = show ? 'text' : 'password';
+  document.getElementById('toggle').textContent = show ? 'Hide code' : 'Show code';
+};
 document.getElementById('open').onclick = async () => {
   const out = document.getElementById('out');
   out.textContent = 'Checking release and code...';
@@ -99,29 +106,62 @@ async function load() {
   if (!evidence.ok) { out.innerHTML = '<p class="bad">' +
     esc(evidence.error || 'Evidence unavailable.') + '</p>'; return; }
   const m = evidence.manifest;
-  let html = '<div class="card"><h2>Manifest in Box</h2>'
-    + '<p class="mono">' + esc(m.file_name) + '<br>' + m.size_bytes
-    + ' bytes<br>SHA-256 ' + esc(m.sha256) + '<br>Root ' + esc(m.root_hash)
-    + '<br>Sealed ' + esc(m.sealed_at_iso) + ' UTC<br>Hash chain valid: '
-    + m.hash_chain_valid + '</p>'
-    + '<p><a href="/api/evidence/manifest">Download the exact manifest file from Box</a></p></div>';
+  const a = evidence.anchor || {};
+  let html = '<div class="card"><h2>Summary</h2>'
+    + '<p class="mono">Manifest root ' + esc(m.root_hash)
+    + '<br>Sealed ' + esc(m.sealed_at_iso) + ' UTC (' + esc(m.sealed_at_source) + ')'
+    + '<br>Hash chain valid: ' + m.hash_chain_valid + '</p>'
+    + '<p><a href="/api/evidence">Evidence API (JSON)</a> | '
+    + '<a href="/api/evidence/manifest">Download manifest file from Box</a></p>'
+    + (a.anchor_file ? '<p>Anchored in the public repo at '
+      + esc(a.anchored_at_iso) + ' UTC. Root matches live: '
+      + a.root_matches_live + ', packets match live: '
+      + a.packets_match_live + '.<br><a href="' + esc(a.anchor_file)
+      + '">Anchor file</a> | <a href="' + esc(a.anchor_history)
+      + '">Anchor commit history</a></p>' : '')
+    + '</div>';
+  html += '<div class="card"><h2>Manifest in Box</h2>'
+    + '<p class="mono">' + esc(m.file_name) + '<br>Box file ID ' + esc(m.file_id)
+    + '<br>' + m.size_bytes + ' bytes<br>SHA-256 ' + esc(m.sha256) + '</p></div>';
   for (const t of evidence.tiers) {
     const p = t.packet_file || {};
     html += '<div class="card"><h2>Tier ' + t.tier_index + ': ' + esc(t.name)
-      + '</h2><p>For ' + esc(t.recipient) + '. Silence ' + t.silence_hours
-      + 'h, cooling-off ' + t.cooling_off_hours + 'h. Released: '
-      + '<strong>' + t.released + '</strong></p>'
+      + '</h2><p>Released: <strong>' + t.released + '</strong></p>'
+      + '<p class="mono">Box object ' + esc(p.file_name)
+      + '<br>Box file ID ' + esc(p.file_id)
+      + '<br>' + p.size_bytes + ' bytes, ' + esc(p.encryption)
+      + '<br>SHA-256 ' + esc(p.sha256)
+      + '<br>Matches manifest: ' + p.sha256_matches_manifest + '</p>'
+      + '<details><summary>Items and ciphertext preview</summary>'
       + t.items.map(i => '<p class="mono">' + esc(i.title)
         + '<br>item ' + esc(i.item_hash)
         + '<br>chain ' + esc(i.chain_hash) + '</p>').join('')
-      + '<p class="mono">Box object ' + esc(p.file_name) + '<br>'
-      + p.size_bytes + ' bytes, ' + esc(p.encryption)
-      + '<br>SHA-256 ' + esc(p.sha256)
-      + '<br>Matches manifest: ' + p.sha256_matches_manifest
-      + '<br>Ciphertext: ' + esc(p.ciphertext_preview) + '</p>'
+      + '<p class="mono">Ciphertext: ' + esc(p.ciphertext_preview) + '</p></details>'
       + '<p><a href="' + esc(p.download_path)
       + '">Download the exact ciphertext file from Box</a></p></div>';
   }
+  const dep = evidence.deployment || {};
+  const grant = dep.service_grant || {};
+  html += '<div class="card"><h2>Who can reach Box</h2>'
+    + (dep.sprites || []).map(s => '<p class="mono">' + esc(s.name)
+      + ' | ' + esc(s.exposure) + ' | Box connector: ' + s.box_connector
+      + ' | packet key: ' + s.packet_key + '<br>' + esc(s.role) + '</p>').join('')
+    + '<p class="mono">Service grant ' + esc(grant.id) + ': '
+    + esc((grant.source_labels_all || []).join(', ')) + ' to '
+    + esc((grant.target_labels_all || []).join(', ')) + ', service '
+    + esc(grant.service_name) + '</p>'
+    + '<p>Inspect the deploy shape in the public repo: '
+    + Object.entries(dep.inspect_in_repo || {}).map(([k, v]) =>
+      '<a href="' + esc(v) + '">' + esc(k.replaceAll('_', ' ')) + '</a>')
+      .join(' | ') + '</p>'
+    + '<p>' + esc(dep.honest_limit) + '</p></div>';
+  const ra = evidence.retrieval_audit || {};
+  html += '<div class="card"><h2>Refusals before Box</h2>'
+    + '<p>Audit chain valid: ' + ra.audit_chain_valid + '</p>'
+    + (ra.recent_events || []).map(e => '<p class="mono">' + esc(e.at_iso)
+      + ' UTC ' + esc(e.kind) + ' tier ' + e.tier_index
+      + ' box_touched=' + e.box_touched + '</p>').join('')
+    + '<p>' + esc(ra.meaning) + '</p></div>';
   html += '<div class="card"><h2>How to check</h2><ol>'
     + evidence.verify_yourself.map(s => '<li>' + esc(s) + '</li>').join('')
     + '</ol></div>';

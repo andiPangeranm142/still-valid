@@ -44,6 +44,13 @@ against the worker, and we do not claim it is.
   does not remove trust in whoever runs the worker and the Box account.
 - Events after the last seal. They are only as trustworthy as the
   worker until the next checkpoint lands in Box.
+- Proof from the public surface alone. The evidence page, Box file
+  IDs, hashes, repo anchor, deployment shape, and refusal audit
+  narrow the trust, but they do not independently prove the objects
+  sit in Box rather than being served by the worker, that the running
+  worker is exactly the published code, or that a refusal truly
+  happened before a Box call. The audit log is worker-written. Those
+  remain operator claims, stated as such on the evidence page.
 - The Box account itself. The connector can reach the whole account, so
   the account is dedicated to this project. Folder scope is an
   application boundary, not a credential boundary.

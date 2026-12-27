@@ -76,6 +76,57 @@ class TestEvidence(unittest.TestCase):
         for name, raw in raw_files.values():
             self.assertNotIn(b"secret body", raw)
 
+    def test_anchor_deployment_refusals_and_sealed_fallback(self):
+        entries, files = fake_box()
+        # Manifest without sealed_at_iso: fall back to Box timestamps.
+        doc = json.loads(files["manifest-1"])
+        del doc["manifest"]["sealed_at_iso"]
+        files["manifest-1"] = json.dumps(doc, indent=2,
+                                         sort_keys=True).encode()
+        anchor = {
+            "anchored_at_iso": "2026-12-27T18:52:57Z",
+            "manifest_root": "a" * 64,
+            "manifest": {"sha256": hashlib.sha256(
+                files["manifest-1"]).hexdigest()},
+            "packets": [{"tier_index": i, "box_file_id": f"packet-{i}",
+                         "sha256": hashlib.sha256(
+                             files[f"packet-{i}"]).hexdigest()}
+                        for i in range(3)],
+            "anchor_history": "https://example.invalid/commits",
+        }
+        audit = [{"at_iso": "2026-12-27T18:30:00Z",
+                  "kind": "retrieval_refused_unreleased",
+                  "detail": {"tier_index": 1, "box_touched": False},
+                  "hash": "d" * 64},
+                 {"at_iso": "2026-12-27T18:31:00Z",
+                  "kind": "recipient_code_refused",
+                  "detail": {"tier_index": 0, "box_touched": False},
+                  "hash": "e" * 64}]
+        summary, _ = collect_evidence(
+            entries, files.__getitem__, lambda m: True,
+            lambda i: i == 0, "2026-12-28T00:00:00Z",
+            audit_entries=audit, audit_valid=True, anchor=anchor)
+        self.assertEqual(summary["manifest"]["sealed_at_iso"],
+                         "2026-12-27T18:01:00Z")
+        self.assertEqual(summary["manifest"]["sealed_at_source"],
+                         "Box object timestamp")
+        self.assertTrue(summary["anchor"]["root_matches_live"])
+        self.assertTrue(summary["anchor"]["packets_match_live"])
+        self.assertTrue(
+            summary["anchor"]["manifest_sha256_matches_live"])
+        sprites = {s["name"]: s
+                   for s in summary["deployment"]["sprites"]}
+        self.assertTrue(sprites["still-valid-worker"]["box_connector"])
+        self.assertFalse(sprites["still-valid-recipient"]["box_connector"])
+        self.assertFalse(sprites["still-valid-recipient"]["packet_key"])
+        self.assertEqual(
+            summary["deployment"]["service_grant"]["id"],
+            "still-valid-recipient-retrieve")
+        events = summary["retrieval_audit"]["recent_events"]
+        self.assertEqual([e["box_touched"] for e in events],
+                         [False, False])
+        self.assertNotIn("secret body", json.dumps(summary))
+
     def test_missing_manifest_is_an_error_not_fake_proof(self):
         summary, files = collect_evidence([], lambda fid: b"",
                                           lambda m: True, lambda i: False,
@@ -117,6 +168,13 @@ class TestGatewayEvidenceProxy(unittest.TestCase):
                 page = resp.read().decode()
             self.assertIn("Check the proof yourself", page)
             self.assertIn("Verify hashes in my browser", page)
+            self.assertIn("Evidence API (JSON)", page)
+            self.assertIn("Who can reach Box", page)
+            self.assertIn("Refusals before Box", page)
+            with urllib.request.urlopen(base + "/") as resp:
+                home = resp.read().decode()
+            self.assertIn('type="password"', home)
+            self.assertIn("Show code", home)
         finally:
             gw.shutdown()
             worker.shutdown()
