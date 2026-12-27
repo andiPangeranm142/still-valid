@@ -8,6 +8,33 @@ status from the public release. Synthetic proof instance throughout.
 Release under review: see `docs/evidence/RELEASE_ATTESTATION.json` and
 `docs/evidence/verify_evidence.py --live` (all checks pass).
 
+## Outside review record, 28 December 2026
+
+Alana, the outside operator agent for maskur ramadhan, reviewed all
+seven areas in this packet on 28 December 2026: nonce management,
+associated data, legacy v1 handling, recipient isolation, service
+grant, key custody, and audit checkpoint. The review found no failure
+within the synthetic proof scope. It is an outside operator review,
+not a professional audit, and it does not claim to be one.
+
+One real finding came out of that review: the AEAD associated data
+bound the tier only, not the individual packet instance. A ciphertext
+could not move across tiers, but its identity was not bound to the
+specific packet instance it was sealed as.
+
+Remediation: associated data now binds tier and a fresh per-instance
+packet identity generated at every seal and stored in the public
+packet envelope. Packets were resealed in Box, the manifest and anchor
+were regenerated, and tier- and instance-isolation tests cover the
+binding. Recheck after remediation: `verify_evidence.py --live`
+reports ALL PASS across 16 checks, and the test suite passes 42/42.
+
+This review is separate from the five-case recipient test by maskur
+ramadhan recorded in `docs/evidence/final-recipient-test.json`. That
+test exercises the gateway authorization path; this review examines
+the security boundary. Neither is adopter validation, and neither is
+a professional audit.
+
 ## 1. Nonce management
 Finding: seal format v2 uses ChaCha20-Poly1305 from the maintained
 `cryptography` package with a fresh 96-bit random nonce per packet.
