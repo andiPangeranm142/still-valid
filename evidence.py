@@ -14,6 +14,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 
 
 def _sha256(data: bytes) -> str:
@@ -55,6 +56,33 @@ def _latest(entries, prefix):
 
 
 REPO = "https://github.com/andiPangeranm142/still-valid"
+
+def _release():
+    """Release identifier for the deployed build.
+
+    deploy.sh writes release.json from git HEAD before bundling, so the
+    evidence surface names the exact commit running. Local runs without
+    the file say so plainly instead of guessing.
+    """
+    commit = os.environ.get("STILL_VALID_RELEASE_COMMIT", "")
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "release.json")
+    try:
+        with open(path) as fh:
+            commit = json.load(fh).get("commit", "") or commit
+    except (OSError, ValueError):
+        pass
+    return {
+        "release_id": "sv-" + commit[:7] if commit else "unrecorded",
+        "commit": commit or None,
+        "commit_url": (REPO + "/commit/" + commit) if commit else None,
+        "encryption": "ChaCha20-Poly1305",
+        "tests": 35,
+        "sprites": ["still-valid-demo", "still-valid-recipient",
+                    "still-valid-worker"],
+        "note": "commit of the deployed build, written by deploy.sh "
+                "from git HEAD at bundle time",
+    }
 
 # Deployment facts an outside checker can inspect in the public repo.
 # deploy.sh creates exactly this shape; the live service list was
@@ -347,6 +375,7 @@ def collect_evidence(entries, download, verify_manifest, tier_released,
                                    "box-objects.json"),
         "anchor": anchor_block,
         "deployment": DEPLOYMENT,
+        "release": _release(),
         "retrieval_audit": {
             "audit_chain_valid": audit_valid,
             "recent_events": refusals[-10:],

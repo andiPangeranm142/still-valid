@@ -107,7 +107,16 @@ async function load() {
     esc(evidence.error || 'Evidence unavailable.') + '</p>'; return; }
   const m = evidence.manifest;
   const a = evidence.anchor || {};
-  let html = '<div class="card"><h2>Summary</h2>'
+  const r = evidence.release || {};
+  let html = '<div class="card"><h2>Release</h2>'
+    + '<p class="mono">Release ' + esc(r.release_id || 'unrecorded')
+    + '<br>Commit ' + (r.commit_url
+        ? '<a href="' + esc(r.commit_url) + '">' + esc(r.commit) + '</a>'
+        : 'unrecorded')
+    + '<br>Encryption ' + esc(r.encryption || '')
+    + ' · Tests ' + esc(r.tests)
+    + '<br>Sprites ' + esc((r.sprites || []).join(', ')) + '</p></div>'
+    + '<div class="card"><h2>Summary</h2>'
     + '<p class="mono">Manifest root ' + esc(m.root_hash)
     + '<br>Sealed ' + esc(m.sealed_at_iso) + ' UTC (' + esc(m.sealed_at_source) + ')'
     + '<br>Hash chain valid: ' + m.hash_chain_valid + '</p>'

@@ -7,8 +7,9 @@ cd "$(dirname "$0")"
 BIN="${SPRITE_BIN:-$HOME/workspace/goals/menang-fly-io-hack-mas-2026/hidden_files/tools/bin/sprite}"
 ORG="andi-pangeran-maulana"
 TAR="$(mktemp /tmp/still-valid-XXXXXX.tar.gz)"
+printf '{"commit": "%s"}\n' "$(git rev-parse HEAD)" > release.json
 tar --exclude='__pycache__' --exclude='*.db' --exclude='docs/qa' -czf "$TAR" \
-  app.py core.py box_client.py evidence.py tick.py gateway.py retrieve_service.py requirements.txt static tests README.md ARCHITECTURE.md DESIGN.md docs/THREAT_MODEL.md docs/evidence
+  release.json app.py core.py box_client.py evidence.py tick.py gateway.py retrieve_service.py requirements.txt static tests README.md ARCHITECTURE.md DESIGN.md docs/THREAT_MODEL.md docs/evidence
 echo "bundle: $(du -h "$TAR" | cut -f1)"
 
 deploy() {

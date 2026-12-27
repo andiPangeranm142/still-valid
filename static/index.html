@@ -140,15 +140,22 @@
         <p class="mono" id="auditProof">verifying</p>
       </article>
       <article class="reveal">
-        <h3>Two Sprites, one key</h3>
-        <p>The public demo Sprite is <strong>restricted</strong> from Box by connector
-           policy. Only the private worker can seal packets into Box, and the Box
-           token never enters either Sprite. The worker encrypts each packet
-           before upload, so Box holds ciphertext and the hash-chained manifest,
+        <h3>Three Sprites and Box</h3>
+        <p><strong>Demo</strong> (this page) is public and synthetic, with no Box
+           access and no packet key. <strong>Recipient gateway</strong> is public,
+           also with no Box access and no key; it only forwards retrieval and
+           the evidence surface. <strong>Private worker</strong> is the only
+           Sprite on the Box connector policy and the only release authority.
+           It encrypts each packet with ChaCha20-Poly1305 before upload, so
+           <strong>Box</strong> holds ciphertext and the hash-chained manifest,
            never plaintext. After a tier releases, the recipient enters their
-           per-tier code, the worker downloads the ciphertext from Box and
-           decrypts it there. Early or wrong-code retrieval is refused.</p>
+           per-tier code at the gateway, the worker downloads the ciphertext
+           from Box and decrypts it there. Early or wrong-code retrieval is
+           refused before Box is touched.</p>
         <p class="mono" id="boxProof">ciphertext in Box, read-back hash verified</p>
+        <p><a href="https://still-valid-recipient-camjo.sprites.app">Recipient gateway: the real door</a><br>
+           <a href="https://still-valid-recipient-camjo.sprites.app/evidence">Evidence: verify the Box objects yourself</a><br>
+           <a href="https://app.box.com/s/a5ux7b5is8s8ibm0plva16tdat3b4ygt">See the sealed objects in Box</a></p>
       </article>
     </div>
 
@@ -157,8 +164,10 @@
       <h3>Try opening a packet yourself.</h3>
       <p class="retrieve-lede">A rehearsal on this demo Sprite, with a synthetic
         packet and a synthetic clock. This Sprite has no Box access, so nothing
-        here is fetched from Box. The real door is on the private worker, where
-        the same steps pull the ciphertext from Box.</p>
+        here is fetched from Box. The real door is the public recipient
+        gateway, where the same steps pull the actual ciphertext from Box
+        through the private worker:
+        <a href="https://still-valid-recipient-camjo.sprites.app">still-valid-recipient-camjo.sprites.app</a>.</p>
       <form id="retrieveForm">
         <div class="retrieve-row">
           <label>Tier
