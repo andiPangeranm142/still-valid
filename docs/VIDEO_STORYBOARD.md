@@ -18,5 +18,5 @@ screen is synthetic and labeled. Peak moment: owner returns on day 3.5.
 Production notes:
 - Record after Alana retest feedback is folded in, once, on the frozen build.
 - Voice: Andi's cloned voice per standing rule, simple English, subtitles synced.
-- No claim beyond proof: 19 tests, 300 held-out scenarios, zero false releases.
+- No claim beyond proof: 42 tests, 300 held-out scenarios, zero false releases.
 - Post copy lives in POST_DRAFT.md, tag @flydotio, only on Andi's word.

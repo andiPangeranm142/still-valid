@@ -49,3 +49,8 @@ evidence page See it in Box card and in the README. The sealed
 objects can now be seen directly in Box by anyone. Remaining
 honest limit: that the running worker is exactly the published
 code, and that a refusal truly happened before a Box call.
+
+Superseded count note (28 Dec 2026): the test count above is the
+snapshot at its recorded commit. The frozen release sv-e607046 runs
+42 tests; README, evidence, attestation, and the tagged release all
+state 42. Do not quote the snapshot count as current.

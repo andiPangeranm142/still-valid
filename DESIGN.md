@@ -118,3 +118,6 @@ mobile 390 and desktop 1440, every view, before/after side by side in
 docs/qa/before-after-vigil.jpg. Tests 24/24, demo live HTTP 200 with the
 new CSS verified by curl, worker private 302. Static files pushed to
 both Sprites without recreating services, so worker env stayed intact.
+
+Frozen release test count (28 Dec 2026): the QA counts above are
+dated snapshots. The frozen release sv-e607046 runs 42 tests.

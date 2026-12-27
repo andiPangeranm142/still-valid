@@ -37,3 +37,8 @@ Honest limits: the proof instance, people, and packets are synthetic
 and labeled. Outside evidence is operator proof, not an adopter.
 Titles and hashes are public on this surface by design; bodies are not.
 The worker remains the trust boundary.
+
+Superseded count note (28 Dec 2026): the test count above is the
+snapshot at its recorded commit. The frozen release sv-e607046 runs
+42 tests; README, evidence, attestation, and the tagged release all
+state 42. Do not quote the snapshot count as current.

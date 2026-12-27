@@ -57,3 +57,8 @@ test_wrong_code_refused_after_release (test_recipient.TestRehearsalRetrieve.test
 Ran 31 tests in 2.743s
 
 OK
+
+Superseded count note (28 Dec 2026): the test count above is the
+snapshot at its recorded commit. The frozen release sv-e607046 runs
+42 tests; README, evidence, attestation, and the tagged release all
+state 42. Do not quote the snapshot count as current.
