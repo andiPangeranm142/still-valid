@@ -92,6 +92,7 @@ See DESIGN.md.
 ## Run it
 
 ```bash
+pip install -r requirements.lock
 python3 -m unittest discover -s tests   # 42 tests, incl. held-out adversarial
 STILL_VALID_MODE=demo STILL_VALID_DB=/tmp/sv.db PORT=8080 python3 app.py
 ./deploy.sh                              # three Sprites + grant + automation + URLs
