@@ -61,7 +61,7 @@
   fresh 96-bit random nonce, tier and a fresh per-instance packet
   identity as associated data, so a ciphertext cannot be replayed as
   another tier or another instance of the same tier), so Box
-  custody is ciphertext plus the hash-chained manifest, never plaintext.
+  custody is encrypted packet payloads alongside the hash-chained manifest.
   The 256-bit packet key lives only in the worker environment. Bodies are
   never served before their tier releases. After release, retrieval needs
   that tier's own recipient code: at least 128 bits of entropy, only its

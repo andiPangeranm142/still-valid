@@ -8,7 +8,13 @@ people you trust, in stages, each after a cooling-off window one check-in
 can cancel.
 
 Live demo: https://still-valid-demo-camjo.sprites.app
+Recipient gateway: https://still-valid-recipient-camjo.sprites.app
+Evidence: https://still-valid-recipient-camjo.sprites.app/evidence
 Source: https://github.com/andiPangeranm142/still-valid
+Release: https://github.com/andiPangeranm142/still-valid/releases/tag/v1.0.0-hackmas
+Video: https://youtu.be/ZP5v5AM0H0I
+Demo post (Reddit): https://www.reddit.com/r/SideProject/comments/1ywqeqz/still_valid_the_agent_that_acts_when_its_owner/
+Demo post (LinkedIn): https://www.linkedin.com/feed/update/urn:li:activity:7543772632438210560/
 
 Fly.io Hack-mas 2026. Deterministic, no LLM, no paid services, Python, plus the maintained
 `cryptography` package for packet encryption. The interface is a vigil: a dark stage, one glowing
@@ -45,8 +51,9 @@ See DESIGN.md.
 - `still-valid-worker`. private, the only Sprite on the Box connector
   policy (name prefix). It encrypts every tier packet, stores the ciphertext and the hash-chained
   manifest in Box through the Sprites connector gateway, and reads both
-  back to verify hashes and decryption. Box holds ciphertext and proof,
-  never plaintext; the packet key stays in the worker environment. After a
+  back to verify hashes and decryption. Box stores encrypted packet
+  payloads alongside the hash-chained manifest; the packet key stays in
+  the worker environment. After a
   tier releases, the recipient retrieves the packet with their per-tier
   recipient code; the worker downloads the ciphertext from Box and
   decrypts it. Premature and wrong-code retrieval are refused. The Box
@@ -141,8 +148,8 @@ All timestamps are UTC and say so, in the API, audit, manifest, and UI.
 ## Security
 
 Packets are encrypted on the worker before upload with ChaCha20-Poly1305
-AEAD; Box holds ciphertext and proof, never plaintext. Recipient codes are per tier, hashed on the
-worker, and lock out after repeated failures. The audit checkpoint is
+AEAD; Box stores encrypted packet payloads alongside the hash-chained
+manifest. Recipient codes are per tier, hashed on the worker, and lock out after repeated failures. The audit checkpoint is
 sealed into Box so a rewritten local history will not match it.
 
 The full model, including what is not protected, is in

@@ -5,7 +5,7 @@ only through the Sprites service grant held by the recipient gateway.
 It shares the worker environment (packet key, recipient code hashes)
 and Box access, and exposes two things: recipient retrieval, and the
 read-only evidence surface (manifest chain and Box ciphertext objects,
-hashes and raw ciphertext files, never plaintext). No check-in, no
+hashes and raw ciphertext files). No check-in, no
 policy, no seal, no state.
 """
 from __future__ import annotations

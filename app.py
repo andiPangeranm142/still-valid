@@ -78,7 +78,7 @@ def _upload_once(box, folder_id, name, payload: bytes):
 def box_seal() -> dict:
     """Worker only: encrypt every tier packet, store ciphertext in Box,
     store the hash-chained manifest in Box, read both back and verify.
-    Box holds ciphertext and proof, never plaintext. The packet key and
+    Box stores encrypted packet payloads alongside the hash-chained manifest. The packet key and
     the Box token never enter Box or the public demo."""
     got = _box()
     if isinstance(got, dict):

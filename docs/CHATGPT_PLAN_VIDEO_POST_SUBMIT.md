@@ -47,7 +47,7 @@ Recipient codes are always masked on screen.
 | 0:38-0:50 | Peak. Owner returns on day 3.5, cooling-off still running, one check-in cancels, packet stays sealed. Hold two beats. | "But if I answer on day three and a half, during cooling-off, one check-in cancels the pending release. The packet never opens." | Day 3.5. Cancelled. |
 | 0:50-1:02 | Proof architecture card: demo, gateway, private worker, Box. Links to gateway and evidence visible. | "Three Sprites hold the boundary. The demo and recipient gateway have no Box access and no key. Only the private worker can decide." | Three Sprites and Box |
 | 1:02-1:14 | Real recipient gateway, no Fly login. Premature attempt refused, wrong code refused, correct released tier opens. Code field masked. | "At the real gateway, too early is refused. A wrong code is refused. The right code opens the released packet from Box." | Refused. Refused. Open. |
-| 1:14-1:23 | Evidence page. Verify hashes in browser, manifest root, anchor match, release identifier. Box folder shows ciphertext only. | "Box holds ChaCha20-Poly1305 ciphertext, never plaintext. The evidence page verifies the hashes, anchor, and release attestation in public." | Verify it yourself |
+| 1:14-1:23 | Evidence page. Verify hashes in browser, manifest root, anchor match, release identifier. Box folder shows ciphertext only. | "Box stores ChaCha20-Poly1305 encrypted packet payloads alongside the hash-chained manifest. The evidence page verifies the hashes, anchor, and release attestation in public." | Verify it yourself |
 | 1:23-1:30 | Back to the seal. End card with demo URL. Hold. | "Still Valid. For the day you cannot answer." | still-valid-demo-camjo.sprites.app |
 
 ### Evidence that must be captured before recording
@@ -106,7 +106,7 @@ Code: https://github.com/andiPangeranm142/still-valid
 Reply 2, proof and honest limit:
 
 ```text
-Box holds ChaCha20-Poly1305 ciphertext and the hash-chained manifest, never plaintext: https://app.box.com/s/a5ux7b5is8s8ibm0plva16tdat3b4ygt
+Box stores ChaCha20-Poly1305 encrypted packet payloads alongside the hash-chained manifest: https://app.box.com/s/a5ux7b5is8s8ibm0plva16tdat3b4ygt
 Every person and packet in this demo is synthetic. No real trusted person is contacted.
 ```
 
@@ -144,7 +144,7 @@ Every person and packet in this demo is synthetic. No real trusted person is con
 - Description:
 
 ```text
-Still Valid is the agent that acts when its owner goes silent. Check in to prove you are still here. Go silent past your own thresholds and it releases encrypted sealed packets from Box to the people you trust, in stages, each after a cooling-off window one check-in cancels as a false alarm. Three Sprites hold the boundary: a public synthetic demo and a public recipient gateway with no Box access and no key, and one private worker that is the only Box connector recipient and the only release authority. Box holds ChaCha20-Poly1305 ciphertext and a hash-chained manifest, never plaintext. Anyone can verify the evidence, anchor, and release attestation in public. Every person and packet in the demo is synthetic.
+Still Valid is the agent that acts when its owner goes silent. Check in to prove you are still here. Go silent past your own thresholds and it releases encrypted sealed packets from Box to the people you trust, in stages, each after a cooling-off window one check-in cancels as a false alarm. Three Sprites hold the boundary: a public synthetic demo and a public recipient gateway with no Box access and no key, and one private worker that is the only Box connector recipient and the only release authority. Box stores ChaCha20-Poly1305 encrypted packet payloads alongside the hash-chained manifest. Anyone can verify the evidence, anchor, and release attestation in public. Every person and packet in the demo is synthetic.
 ```
 
 - Deadline: 2 January 2027, 14:59 WIB

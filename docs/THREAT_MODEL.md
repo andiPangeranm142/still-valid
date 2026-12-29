@@ -19,7 +19,7 @@ against the worker, and we do not claim it is.
 | Code guesser | Brute force a recipient code | Codes carry at least 128 bits of entropy. Only SHA-256 hashes sit on the worker. Five failures inside an hour lock that tier for an hour. |
 | Replay attacker | Resend an old check-in to fake presence | Check-in challenges are single-use nonces. Replays and future client clocks are refused. |
 | Clock tamperer | Roll time back to erase silence or force release | The state machine clock never runs backwards. A rolled back clock cannot release a tier or hide silence. |
-| Box reader | Read packets straight from Box | Box holds ciphertext and the hash-chained manifest, never plaintext. The packet key stays in the worker environment. |
+| Box reader | Read packets straight from Box | Box stores encrypted packet payloads alongside the hash-chained manifest. The packet key stays in the worker environment. |
 | History rewriter | Edit the local database to fake events | The manifest root and audit head are sealed into Box as a checkpoint. A rewritten local history will not match it. |
 
 ## What is protected
