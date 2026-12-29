@@ -1,11 +1,11 @@
 {
   "product": "Still Valid",
   "synthetic_proof_instance": true,
-  "release_id": "sv-5c61233",
-  "attested_source_commit": "5c61233f869a73690ee1ed4496a3996a4146826b",
+  "release_id": "sv-420e1dc",
+  "attested_source_commit": "420e1dc007f38785032e098ea9f09d6641bbd238",
   "identity_note": "release_id names this attested source commit. A deploy bundled from HEAD after this record is committed will show a different deploy_release_id (the evidence-only record commit) for the same bundled artifact; the artifact SHA-256 match is the deciding check.",
-  "source_commit": "5c61233f869a73690ee1ed4496a3996a4146826b",
-  "source_commit_url": "https://github.com/andiPangeranm142/still-valid/commit/5c61233f869a73690ee1ed4496a3996a4146826b",
+  "source_commit": "420e1dc007f38785032e098ea9f09d6641bbd238",
+  "source_commit_url": "https://github.com/andiPangeranm142/still-valid/commit/420e1dc007f38785032e098ea9f09d6641bbd238",
   "repository": "https://github.com/andiPangeranm142/still-valid",
   "dependency_lockfile": "requirements.lock",
   "dependency_lockfile_sha256": "4a845048afdc352722c4e7516a7d2fcc4fcd5e665d5ce2226a9061ea0c6f8dca",
@@ -26,7 +26,7 @@
       "static/style.css",
       "tick.py"
     ],
-    "sha256": "32db246b444b38d8dbc05b858aef01ea42a47cb1fcf1715bb31b6fc1d1539057"
+    "sha256": "15dce21e3c403ba6aac0b4a3816c0d72bf7b5bf758bd73754f569c200de3610d"
   },
   "deployments": [
     {
@@ -53,23 +53,23 @@
   ],
   "encryption": "ChaCha20-Poly1305 (seal format v2; v1 is decrypt-only legacy, never produced); AEAD associated data binds tier and a fresh per-instance packet identity",
   "tests": {
-    "source_commit": "5c61233f869a73690ee1ed4496a3996a4146826b",
+    "source_commit": "420e1dc007f38785032e098ea9f09d6641bbd238",
     "tests_run": 42,
     "result": "OK",
     "held_out_scenarios": 300,
     "false_releases": 0,
     "command": "python3 -m unittest discover -s tests",
-    "recorded_at_utc": "2026-12-27T23:05:33Z"
+    "recorded_at_utc": "2026-12-29T21:12:52Z"
   },
   "verify": [
     "git clone https://github.com/andiPangeranm142/still-valid",
     "cd still-valid",
-    "Stay on master. Do not check out source_commit 5c61233f869a73690ee1ed4496a3996a4146826b to verify this record: the record itself is committed in an evidence-only commit after that source commit, so the source tree still carries the previous record. The artifact files attested here are identical in both.",
+    "Stay on master. Do not check out source_commit 420e1dc007f38785032e098ea9f09d6641bbd238 to verify this record: the record itself is committed in an evidence-only commit after that source commit, so the source tree still carries the previous record. The artifact files attested here are identical in both.",
     "pip install -r requirements.lock",
     "python3 docs/evidence/verify_evidence.py",
     "python3 docs/evidence/verify_evidence.py --live",
     "python3 -m unittest discover -s tests",
-    "Optional, inspect the attested source without leaving master: git show 5c61233f869a73690ee1ed4496a3996a4146826b:gateway.py",
+    "Optional, inspect the attested source without leaving master: git show 420e1dc007f38785032e098ea9f09d6641bbd238:gateway.py",
     "Compare build_artifact.sha256 and dependency_lockfile_sha256 with the live record at https://still-valid-recipient-camjo.sprites.app/api/evidence (attestation block)."
   ],
   "honest_limit": "This record binds the published source, lockfile, artifact hash, deployments, and test result to one release. That the running worker is exactly this code still rests on the operator; the hashes make any drift detectable against the public clone."
