@@ -84,7 +84,7 @@ const simCache = {};
 async function fetchSim(scenario) {
   if (simCache[scenario]) return simCache[scenario];
   const body = JSON.stringify({
-    days: scenario === "returns" ? [1, 3, 3.5, 7, 30] : [1, 3, 7, 30],
+    days: scenario === "returns" ? [1, 3, 3.5, 7, 30, 34] : [1, 3, 7, 30, 34],
     checkin_days: scenario === "returns" ? [3.5] : []});
   let lastError = null;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -147,7 +147,7 @@ function renderSim() {
     <p class="hint">${fmtDate(s.at)} · ${fmtHours(s.silence_hours)} of silence. Synthetic rehearsal. Nothing leaves this Sprite.</p>
     ${moment}
     ${s.tiers.map((t) => `<div class="sim-tier"><span>${t.name} → ${t.recipient}</span>
-      <span class="badge ${t.status}">${t.status}</span></div>`).join("")}`;
+      <span class="badge ${t.status}">${t.status === "pending" ? "pending, cooling-off" : t.status}</span></div>`).join("")}`;
 }
 document.querySelectorAll(".sim-btn").forEach((b) =>
   b.addEventListener("click", () => {

@@ -12,9 +12,10 @@ Recipient gateway: https://still-valid-recipient-camjo.sprites.app
 Evidence: https://still-valid-recipient-camjo.sprites.app/evidence
 Source: https://github.com/andiPangeranm142/still-valid
 Release: https://github.com/andiPangeranm142/still-valid/releases/tag/v1.0.0-hackmas
-Video: https://youtu.be/ZP5v5AM0H0I
+Video: https://youtu.be/DEibvwVrJJ8
 Demo post (Reddit): https://www.reddit.com/r/SideProject/comments/1ywqeqz/still_valid_the_agent_that_acts_when_its_owner/
 Demo post (LinkedIn): https://www.linkedin.com/feed/update/urn:li:activity:7543772632438210560/
+Demo post (X): https://x.com/vorzaraxyz/status/2138037212084371966
 
 Fly.io Hack-mas 2026. Deterministic, no LLM, no paid services, Python, plus the maintained
 `cryptography` package for packet encryption. The interface is a vigil: a dark stage, one glowing

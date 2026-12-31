@@ -66,7 +66,7 @@
         "modified_at": "2026-12-27T10:16:31-08:00",
         "name": "Still Valid",
         "path": "All Files / Still Valid",
-        "shared_link": null,
+        "shared_link": "https://app.box.com/s/a5ux7b5is8s8ibm0plva16tdat3b4ygt",
         "size_bytes": 32427
     },
     "inbox_folder": {
@@ -89,8 +89,9 @@
     },
     "shared_link_attempt": {
         "attempted_at_iso": "2026-12-27T18:58:00Z",
-        "meaning": "shared-link creation is blocked by the connector, not proven unavailable on the free Box plan; it must be created in the Box web UI by the account owner. Until then shared_link stays null and no public Box link is claimed.",
+        "meaning": "shared-link creation is blocked through the connector, so the link was created in the Box web UI instead. The public Box link above is claimed and verified.",
         "method": "PUT /2.0/folders/451413191051 and PUT /2.0/files/2682722934016 with shared_link access open, through the Sprites Box connector from still-valid-worker",
+        "resolution": "Created later in the Box web UI by the account owner: view and download, anyone with the link, no password, no expiry, no edit or upload. Verified open without Box login. The folder holds synthetic ciphertext and manifests only.",
         "result": "403 endpoint is not supported by the Box connector"
     },
     "source": "Box metadata read through the Sprites Box connector by the private worker still-valid-worker; SHA-1 and SHA-256 below were recomputed locally from the downloaded bytes and match the Box metadata",
